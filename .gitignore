@@ -1,0 +1,50 @@
+# Rust
+radar-core/target/
+**/*.rs.bk
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+build/
+dist/
+
+# Секреты и локальная конфигурация
+.env
+.env.*
+!.env.example
+config/config.toml
+config/*.local.toml
+
+# Генерируемые данные (БД пересобирается из data/reference через seed_prostate.py)
+data/radar.db
+data/radar.db-journal
+data/radar.db-wal
+data/radar.db-shm
+data/exports/*
+!data/exports/.gitkeep
+# Датированные сырые срезы коммитятся сознательно (требование аудита),
+# временные загрузки — нет
+data/snapshots/**/*.partial
+data/snapshots/**/tmp/
+
+# IDE / OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+~$*.xlsx
+~$*.docx
+
+# Оригиналы входных файлов в корне (копии — в docs/spec и data/reference)
+/*.md.md
+/*.docx
+/*.pdf
+/Prostate_Cancer_Trial_Registry.xlsx
+/Prostate_Cancer_Pathway.html

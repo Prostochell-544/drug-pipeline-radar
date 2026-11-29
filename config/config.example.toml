@@ -1,0 +1,105 @@
+# Шаблон конфигурации «Радара». Скопируйте в config/config.toml (в git не попадает).
+# Секреты (ключи, пароли) задаются только через переменные окружения (.env),
+# здесь указываются имена этих переменных.
+
+[paths]
+db = "data/radar.db"
+snapshots_dir = "data/snapshots"
+exports_dir = "data/exports"
+reference_xlsx = "data/reference/Prostate_Cancer_Trial_Registry.xlsx"
+reference_pathway_html = "data/reference/Prostate_Cancer_Pathway.html"
+migrations_dir = "migrations"
+
+[schedule]
+# Еженедельный цикл; окно ретроспективы задаётся и в CLI (--days 30)
+cron = "0 7 * * MON"
+timezone = "Europe/Moscow"
+lookback_days = 30
+
+[scope]
+therapeutic_areas = ["oncology", "cardiology", "endocrinology"]
+# Опорный кейс
+deep_dive = "oncology/prostate"
+phases = ["PHASE1", "PHASE1_2", "PHASE2", "PHASE2_3", "PHASE3"]
+regions = ["US", "JP", "CN"]
+
+[network]
+# Значения по умолчанию берутся из окружения: HTTP_PROXY / HTTPS_PROXY / NO_PROXY,
+# SSL_CERT_FILE / REQUESTS_CA_BUNDLE. Явные значения ниже имеют приоритет.
+http_proxy = ""
+https_proxy = ""
+no_proxy = ""
+ca_bundle = ""
+timeout_seconds = 30
+max_retries = 3
+user_agent = "pharma-radar/0.1 (evaluation prototype)"
+# Работа без интернета: адаптеры читают только уже сохранённые срезы
+offline = false
+
+[sources.ctgov]
+enabled = true
+base_url = "https://clinicaltrials.gov/api/v2"
+
+[sources.openfda]
+enabled = true
+base_url = "https://api.fda.gov"
+api_key_env = "OPENFDA_API_KEY"
+
+[sources.pubmed]
+enabled = true
+base_url = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils"
+api_key_env = "NCBI_API_KEY"
+
+[sources.jrct]
+enabled = true
+base_url = "https://jrct.niph.go.jp"
+
+[sources.chictr]
+enabled = true
+base_url = "https://www.chictr.org.cn"
+
+[sources.cde]
+enabled = true
+base_url = "https://www.cde.org.cn"
+
+[sources.grls]
+enabled = true
+base_url = "https://grls.rosminzdrav.ru"
+
+[llm]
+# mode: "off" (= --no-llm), "corporate", "local", "cloud"
+mode = "off"
+base_url_env = "LLM_BASE_URL"
+model_env = "LLM_MODEL"
+api_key_env = "LLM_API_KEY"
+temperature = 0.0
+max_tokens = 2048
+# Каждый извлечённый факт обязан содержать дословную цитату из источника
+require_quote = true
+
+[hooks.webhook]
+enabled = false
+url_env = "RADAR_WEBHOOK_URL"
+token_env = "RADAR_WEBHOOK_TOKEN"
+# telegram | mattermost | teams | bitrix24 | n8n | generic
+format = "generic"
+
+[hooks.filedrop]
+enabled = false
+dir_env = "RADAR_FILEDROP_DIR"
+
+[hooks.smtp]
+enabled = false
+host_env = "RADAR_SMTP_HOST"
+port_env = "RADAR_SMTP_PORT"
+user_env = "RADAR_SMTP_USER"
+password_env = "RADAR_SMTP_PASSWORD"
+to_env = "RADAR_SMTP_TO"
+
+[pharmacoec]
+# Сценарный порог ICER = 3 × номинальный ВВП РФ на душу населения (допущение сценария).
+# Значение ВВП задаётся пользователем с годом цен и ссылкой на Росстат.
+gdp_per_capita_rub = 0
+gdp_year = 0
+gdp_source_url = ""
+threshold_multiplier = 3.0
