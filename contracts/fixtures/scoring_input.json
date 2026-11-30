@@ -1,0 +1,414 @@
+{
+  "contract_version": 1,
+  "candidates": [
+    {
+      "canonical_molecule_id": "mol_demoxutamide",
+      "inn": "demoxutamide",
+      "modality": "SMALL_MOLECULE",
+      "therapeutic_area": {
+        "area": "oncology/prostate",
+        "source_url": "https://clinicaltrials.gov/study/NCT99990001"
+      },
+      "criteria": [
+        {
+          "code": "EFFICACY",
+          "score": 4,
+          "status": "OBSERVED",
+          "reason": "rPFS HR 0.62 (верхняя граница 95% ДИ 0.88) внутри одного КИ; медиана OS не извлечена",
+          "source_url": "https://pubmed.ncbi.nlm.nih.gov/99999901/"
+        },
+        {
+          "code": "SAFETY",
+          "score": 3,
+          "status": "OBSERVED",
+          "reason": "НЯ ≥3: 31% против 24% в контроле (Δ +7.0 п.п.); отмены из-за НЯ 9%; штраф 0",
+          "source_url": "https://pubmed.ncbi.nlm.nih.gov/99999901/"
+        },
+        {
+          "code": "DESIGN",
+          "score": 5,
+          "status": "OBSERVED",
+          "reason": "рандомизированное (+2), активный контроль (+1), N = 600 (+1, плановое), PCWG3 (+1)",
+          "source_url": "https://clinicaltrials.gov/study/NCT99990001"
+        },
+        {
+          "code": "REG_MOMENTUM",
+          "score": 5,
+          "status": "OBSERVED",
+          "reason": "одобрение FDA 2026-11-18 (NDA999901) в окне среза",
+          "source_url": "https://www.accessdata.fda.gov/scripts/cder/daf/index.cfm?event=overview.process&ApplNo=999901"
+        },
+        {
+          "code": "COHORT_SIZE",
+          "score": 4,
+          "status": "ESTIMATED",
+          "reason": "N_target ≈ 5 400 пациентов/год (пациенты, не ЗНО): мКРРПЖ после ARPI, воронка — допущение",
+          "source_url": null
+        },
+        {
+          "code": "UNMET_NEED_RF",
+          "score": null,
+          "status": "NOT_EXTRACTED",
+          "reason": "ГРЛС и клинреки Минздрава/RUSSCO по этой линии не сверены",
+          "source_url": null
+        },
+        {
+          "code": "CAGR",
+          "score": 3,
+          "status": "ESTIMATED",
+          "reason": "CAGR когорты +3.1% в год (допущение сценария BASE)",
+          "source_url": null
+        },
+        {
+          "code": "DENSITY_5Y",
+          "score": 3,
+          "status": "OBSERVED",
+          "reason": "3 прямых конкурента (ингибиторы AR) в фазах II–III в мКРРПЖ",
+          "source_url": null
+        },
+        {
+          "code": "TIME_GAP",
+          "score": 3,
+          "status": "ESTIMATED",
+          "reason": "отставание от лидера класса 2.0 г.",
+          "source_url": null
+        },
+        {
+          "code": "DIFFERENTIATION",
+          "score": 4,
+          "status": "ESTIMATED",
+          "reason": "новый механизм (+2), преодоление резистентности к ARPI (+2)",
+          "source_url": "https://pubmed.ncbi.nlm.nih.gov/99999901/"
+        },
+        {
+          "code": "PATENT_WINDOW",
+          "score": 3,
+          "status": "ESTIMATED",
+          "reason": "до истечения ключевого патента в РФ 12.0 г.",
+          "source_url": "https://new.fips.ru/registers-doc-view/fips_servlet?DB=RUPAT&DocNumber=2999999"
+        },
+        {
+          "code": "OWNER_TYPE",
+          "score": 5,
+          "status": "ESTIMATED",
+          "reason": "китайский биотех: высокая вероятность out-licensing",
+          "source_url": "https://new.fips.ru/registers-doc-view/fips_servlet?DB=RUPAT&DocNumber=2999999"
+        },
+        {
+          "code": "UMBRELLA_RISK",
+          "score": 4,
+          "status": "ESTIMATED",
+          "reason": "2 вторичных патента (форма, полиморф)",
+          "source_url": "https://new.fips.ru/registers-doc-view/fips_servlet?DB=RUPAT&DocNumber=2999999"
+        },
+        {
+          "code": "MODALITY_FIT",
+          "score": 5,
+          "status": "OBSERVED",
+          "reason": "малая молекула: заводы полного цикла, включая высокотоксичные онкосубстанции",
+          "source_url": null
+        },
+        {
+          "code": "ECONOMICS_HTA",
+          "score": null,
+          "status": "NOT_EXTRACTED",
+          "reason": "порог 3 × ВВП не задан, LTV не рассчитан (simulate — Этап 5)",
+          "source_url": null
+        },
+        {
+          "code": "FUNDING_CHANNEL",
+          "score": 4,
+          "status": "ESTIMATED",
+          "reason": "один федеральный канал: ОМС/КСГ лекарственной терапии ЗНО",
+          "source_url": null
+        }
+      ],
+      "ip": {
+        "years_to_expiry": 12.0,
+        "owner": "CHINESE_BIOTECH",
+        "licensing_path": true,
+        "data_kind": "ESTIMATED",
+        "source_url": "https://new.fips.ru/registers-doc-view/fips_servlet?DB=RUPAT&DocNumber=2999999"
+      },
+      "stopped_trials": [],
+      "regulatory_negatives": [],
+      "source_conflicts": []
+    },
+    {
+      "canonical_molecule_id": "mol_examplecel",
+      "inn": "examplecel",
+      "modality": "CELL_THERAPY",
+      "therapeutic_area": {
+        "area": "oncology/prostate",
+        "source_url": "https://clinicaltrials.gov/study/NCT99990002"
+      },
+      "criteria": [
+        {
+          "code": "EFFICACY",
+          "score": 3,
+          "status": "OBSERVED",
+          "reason": "ORR: +25 п.п. к ориентиру стандарта 3-й линии; одногрупповое — потолок 3",
+          "source_url": "https://pubmed.ncbi.nlm.nih.gov/99999902/"
+        },
+        {
+          "code": "SAFETY",
+          "score": 2,
+          "status": "OBSERVED",
+          "reason": "НЯ ≥3: 45% без контроля (в т.ч. CRS ≥3 — 12%); штраф 0",
+          "source_url": "https://pubmed.ncbi.nlm.nih.gov/99999902/"
+        },
+        {
+          "code": "DESIGN",
+          "score": 1,
+          "status": "OBSERVED",
+          "reason": "одногрупповое, без активного контроля, N = 42, PCWG3 (+1)",
+          "source_url": "https://clinicaltrials.gov/study/NCT99990002"
+        },
+        {
+          "code": "REG_MOMENTUM",
+          "score": 3,
+          "status": "OBSERVED",
+          "reason": "статус Orphan Drug (FDA)",
+          "source_url": "https://clinicaltrials.gov/study/NCT99990002"
+        },
+        {
+          "code": "COHORT_SIZE",
+          "score": null,
+          "status": "NOT_EXTRACTED",
+          "reason": "доля PSMA+ пациентов в РФ не оценена",
+          "source_url": null
+        },
+        {
+          "code": "UNMET_NEED_RF",
+          "score": null,
+          "status": "NOT_EXTRACTED",
+          "reason": "ГРЛС и клинреки не сверены",
+          "source_url": null
+        },
+        {
+          "code": "CAGR",
+          "score": null,
+          "status": "NOT_EXTRACTED",
+          "reason": "динамика когорты не оценена",
+          "source_url": null
+        },
+        {
+          "code": "DENSITY_5Y",
+          "score": 4,
+          "status": "OBSERVED",
+          "reason": "1 прямой конкурент (PSMA-CAR-T) в фазе II",
+          "source_url": null
+        },
+        {
+          "code": "TIME_GAP",
+          "score": null,
+          "status": "NOT_EXTRACTED",
+          "reason": "лидер класса не определён",
+          "source_url": null
+        },
+        {
+          "code": "DIFFERENTIATION",
+          "score": 4,
+          "status": "ESTIMATED",
+          "reason": "новый механизм (+2), преодоление резистентности (+2)",
+          "source_url": "https://pubmed.ncbi.nlm.nih.gov/99999902/"
+        },
+        {
+          "code": "PATENT_WINDOW",
+          "score": null,
+          "status": "NOT_EXTRACTED",
+          "reason": "патентный поиск в РФ/ЕАПВ не проводился",
+          "source_url": null
+        },
+        {
+          "code": "OWNER_TYPE",
+          "score": 4,
+          "status": "ESTIMATED",
+          "reason": "независимый биотех: лицензия вероятна",
+          "source_url": null
+        },
+        {
+          "code": "UMBRELLA_RISK",
+          "score": null,
+          "status": "NOT_EXTRACTED",
+          "reason": "патентный поиск не проводился",
+          "source_url": null
+        },
+        {
+          "code": "MODALITY_FIT",
+          "score": 4,
+          "status": "OBSERVED",
+          "reason": "клеточная терапия: биотехнопарк в Сколково (строится)",
+          "source_url": null
+        },
+        {
+          "code": "ECONOMICS_HTA",
+          "score": null,
+          "status": "NOT_EXTRACTED",
+          "reason": "нет данных о цене и эффекте",
+          "source_url": null
+        },
+        {
+          "code": "FUNDING_CHANNEL",
+          "score": null,
+          "status": "NOT_EXTRACTED",
+          "reason": "канал финансирования CAR-T в РФ не определён",
+          "source_url": null
+        }
+      ],
+      "ip": {
+        "years_to_expiry": null,
+        "owner": "INDEPENDENT_BIOTECH",
+        "licensing_path": null,
+        "data_kind": "ESTIMATED",
+        "source_url": null
+      },
+      "stopped_trials": [],
+      "regulatory_negatives": [],
+      "source_conflicts": []
+    },
+    {
+      "canonical_molecule_id": "mol_failitinib",
+      "inn": "failitinib",
+      "modality": "SMALL_MOLECULE",
+      "therapeutic_area": {
+        "area": "oncology/prostate",
+        "source_url": "https://clinicaltrials.gov/study/NCT99990003"
+      },
+      "criteria": [
+        {
+          "code": "EFFICACY",
+          "score": 1,
+          "status": "OBSERVED",
+          "reason": "rPFS HR 1.04 (верхняя граница 95% ДИ 1.22) внутри одного КИ",
+          "source_url": "https://clinicaltrials.gov/study/NCT99990003"
+        },
+        {
+          "code": "SAFETY",
+          "score": 3,
+          "status": "OBSERVED",
+          "reason": "НЯ ≥3: 38% против 30% в контроле (Δ +8.0 п.п.); штраф 0",
+          "source_url": "https://clinicaltrials.gov/study/NCT99990003"
+        },
+        {
+          "code": "DESIGN",
+          "score": 4,
+          "status": "OBSERVED",
+          "reason": "рандомизированное (+2), активный контроль (+1), N = 420 (+1), критерии оценки не подтверждены",
+          "source_url": "https://clinicaltrials.gov/study/NCT99990003"
+        },
+        {
+          "code": "REG_MOMENTUM",
+          "score": 0,
+          "status": "OBSERVED",
+          "reason": "регуляторных событий в окне нет",
+          "source_url": null
+        },
+        {
+          "code": "COHORT_SIZE",
+          "score": 3,
+          "status": "ESTIMATED",
+          "reason": "N_target ≈ 2 600 пациентов/год (пациенты, не ЗНО)",
+          "source_url": null
+        },
+        {
+          "code": "UNMET_NEED_RF",
+          "score": 3,
+          "status": "ESTIMATED",
+          "reason": "варианты в клинреках есть, но со значимыми ограничениями",
+          "source_url": null
+        },
+        {
+          "code": "CAGR",
+          "score": 2,
+          "status": "ESTIMATED",
+          "reason": "CAGR когорты +0.8% в год",
+          "source_url": null
+        },
+        {
+          "code": "DENSITY_5Y",
+          "score": 2,
+          "status": "OBSERVED",
+          "reason": "5 прямых конкурентов в фазах II–III",
+          "source_url": null
+        },
+        {
+          "code": "TIME_GAP",
+          "score": 1,
+          "status": "ESTIMATED",
+          "reason": "отставание от лидера класса 5.5 г.",
+          "source_url": null
+        },
+        {
+          "code": "DIFFERENTIATION",
+          "score": 2,
+          "status": "ESTIMATED",
+          "reason": "новый механизм (+2)",
+          "source_url": null
+        },
+        {
+          "code": "PATENT_WINDOW",
+          "score": 4,
+          "status": "ESTIMATED",
+          "reason": "до истечения ключевого патента в РФ 4.0 г.",
+          "source_url": "https://new.fips.ru/registers-doc-view/fips_servlet?DB=RUPAT&DocNumber=2999993"
+        },
+        {
+          "code": "OWNER_TYPE",
+          "score": 1,
+          "status": "ESTIMATED",
+          "reason": "Big Pharma: ставка на дженерик после обрыва",
+          "source_url": "https://new.fips.ru/registers-doc-view/fips_servlet?DB=RUPAT&DocNumber=2999993"
+        },
+        {
+          "code": "UMBRELLA_RISK",
+          "score": 2,
+          "status": "ESTIMATED",
+          "reason": "8 вторичных патентов (формы, полиморфы, применение)",
+          "source_url": "https://new.fips.ru/registers-doc-view/fips_servlet?DB=RUPAT&DocNumber=2999993"
+        },
+        {
+          "code": "MODALITY_FIT",
+          "score": 5,
+          "status": "OBSERVED",
+          "reason": "малая молекула: заводы полного цикла",
+          "source_url": null
+        },
+        {
+          "code": "ECONOMICS_HTA",
+          "score": null,
+          "status": "NOT_EXTRACTED",
+          "reason": "порог 3 × ВВП не задан",
+          "source_url": null
+        },
+        {
+          "code": "FUNDING_CHANNEL",
+          "score": 4,
+          "status": "ESTIMATED",
+          "reason": "один федеральный канал: ОМС/КСГ",
+          "source_url": null
+        }
+      ],
+      "ip": {
+        "years_to_expiry": 4.0,
+        "owner": "BIG_PHARMA",
+        "licensing_path": false,
+        "data_kind": "ESTIMATED",
+        "source_url": "https://new.fips.ru/registers-doc-view/fips_servlet?DB=RUPAT&DocNumber=2999993"
+      },
+      "stopped_trials": [
+        {
+          "registry_id": "NCT99990003",
+          "reason": "LACK_OF_EFFICACY",
+          "quote": "Stopped for futility at the planned interim analysis (SYNTHETIC)",
+          "source_url": "https://clinicaltrials.gov/study/NCT99990003"
+        }
+      ],
+      "regulatory_negatives": [],
+      "source_conflicts": []
+    }
+  ],
+  "warnings": [
+    "СИНТЕТИЧЕСКИЙ ПРИМЕР контракта: молекулы, патенты и числа вымышлены"
+  ]
+}

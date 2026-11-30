@@ -1,0 +1,399 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ScoringBatch",
+  "description": "Пакет кандидатов для `radar-core score --input`.",
+  "type": "object",
+  "properties": {
+    "candidates": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ScoringInput"
+      }
+    },
+    "contract_version": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "warnings": {
+      "description": "Замечания к пакету (например, пометка синтетических данных); копируются в отчёт.",
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "candidates"
+  ],
+  "$defs": {
+    "AreaFact": {
+      "type": "object",
+      "properties": {
+        "area": {
+          "description": "Например 'oncology/prostate', 'cardiology', 'dermatology'.",
+          "type": "string"
+        },
+        "source_url": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "area",
+        "source_url"
+      ]
+    },
+    "Authority": {
+      "type": "string",
+      "enum": [
+        "FDA",
+        "PMDA",
+        "NMPA",
+        "CDE",
+        "EMA",
+        "MINZDRAV_RF",
+        "OTHER"
+      ]
+    },
+    "CriterionCode": {
+      "type": "string",
+      "enum": [
+        "EFFICACY",
+        "SAFETY",
+        "DESIGN",
+        "REG_MOMENTUM",
+        "COHORT_SIZE",
+        "UNMET_NEED_RF",
+        "CAGR",
+        "DENSITY_5Y",
+        "TIME_GAP",
+        "DIFFERENTIATION",
+        "PATENT_WINDOW",
+        "OWNER_TYPE",
+        "UMBRELLA_RISK",
+        "MODALITY_FIT",
+        "ECONOMICS_HTA",
+        "FUNDING_CHANNEL"
+      ]
+    },
+    "CriterionInput": {
+      "description": "Балл одного подкритерия на входе.",
+      "type": "object",
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/CriterionCode"
+        },
+        "reason": {
+          "description": "Объяснение балла (факты, правило шкалы) или причина отсутствия данных.",
+          "type": "string"
+        },
+        "score": {
+          "description": "0–5; null тогда и только тогда, когда status = NOT_EXTRACTED / NOT_APPLICABLE.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0
+        },
+        "source_url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "status": {
+          "$ref": "#/$defs/CriterionStatus"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "status",
+        "reason"
+      ]
+    },
+    "CriterionStatus": {
+      "type": "string",
+      "enum": [
+        "OBSERVED",
+        "ESTIMATED",
+        "NOT_EXTRACTED",
+        "NOT_APPLICABLE"
+      ]
+    },
+    "DataKind": {
+      "type": "string",
+      "enum": [
+        "OBSERVED",
+        "ESTIMATED"
+      ]
+    },
+    "EventType": {
+      "type": "string",
+      "enum": [
+        "NEW_PROTOCOL",
+        "RECRUITMENT_START",
+        "FIRST_IN_HUMAN_DATA",
+        "PHASE2_TARGET_POPULATION_START",
+        "INTERIM_RESULTS",
+        "FINAL_RESULTS",
+        "NEGATIVE_RESULTS",
+        "TRIAL_TERMINATED",
+        "TRIAL_SUSPENDED",
+        "TRIAL_WITHDRAWN",
+        "SUBMISSION",
+        "SUBMISSION_ACCEPTED",
+        "APPROVAL",
+        "NEW_INDICATION",
+        "REJECTION",
+        "WITHDRAWAL",
+        "STATUS_CHANGE",
+        "OTHER"
+      ]
+    },
+    "IpFacts": {
+      "type": "object",
+      "properties": {
+        "data_kind": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DataKind"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "licensing_path": {
+          "description": "Есть ли путь лицензирования (переговоры, практика out-licensing); null — неизвестно.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "owner": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OwnerCategory"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source_url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "years_to_expiry": {
+          "description": "Лет до истечения ключевого патента в РФ/ЕАПВ (отрицательное — истёк); null — не установлено.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        }
+      },
+      "additionalProperties": false
+    },
+    "Modality": {
+      "type": "string",
+      "enum": [
+        "SMALL_MOLECULE",
+        "PEPTIDE",
+        "PROTEIN",
+        "MONOCLONAL_ANTIBODY",
+        "ADC",
+        "RADIOPHARMACEUTICAL",
+        "CELL_THERAPY",
+        "GENE_THERAPY",
+        "MRNA_LNP",
+        "PLASMID_DNA",
+        "OTHER",
+        "UNSPECIFIED"
+      ]
+    },
+    "OwnerCategory": {
+      "type": "string",
+      "enum": [
+        "CHINESE_BIOTECH",
+        "INDEPENDENT_BIOTECH",
+        "ACADEMIC",
+        "RUSSIAN_COMPANY",
+        "MID_PHARMA",
+        "BIG_PHARMA"
+      ]
+    },
+    "RegulatoryNegative": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "description": "REJECTION или WITHDRAWAL.",
+          "$ref": "#/$defs/EventType"
+        },
+        "authority": {
+          "$ref": "#/$defs/Authority"
+        },
+        "source_url": {
+          "type": "string"
+        },
+        "target_indication": {
+          "description": "Решение касается целевого показания кандидата.",
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "authority",
+        "action",
+        "target_indication",
+        "source_url"
+      ]
+    },
+    "ScoringInput": {
+      "description": "Факты по одному кандидату (канонической молекуле).",
+      "type": "object",
+      "properties": {
+        "canonical_molecule_id": {
+          "type": "string"
+        },
+        "criteria": {
+          "description": "Баллы подкритериев; не переданный критерий считается NOT_EXTRACTED.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CriterionInput"
+          }
+        },
+        "inn": {
+          "type": "string"
+        },
+        "ip": {
+          "description": "Патентная ситуация (для стоп-фактора IP и ветвления рекомендации).",
+          "$ref": "#/$defs/IpFacts",
+          "default": {
+            "data_kind": null,
+            "licensing_path": null,
+            "owner": null,
+            "source_url": null,
+            "years_to_expiry": null
+          }
+        },
+        "modality": {
+          "$ref": "#/$defs/Modality"
+        },
+        "regulatory_negatives": {
+          "description": "Отказы и отзывы регуляторов.",
+          "type": "array",
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/RegulatoryNegative"
+          }
+        },
+        "source_conflicts": {
+          "description": "Противоречия между источниками, найденные при сшивке.",
+          "type": "array",
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/SourceConflict"
+          }
+        },
+        "stopped_trials": {
+          "description": "Досрочно остановленные КИ кандидата.",
+          "type": "array",
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/StoppedTrial"
+          }
+        },
+        "therapeutic_area": {
+          "description": "Терапевтическая область целевого показания; null — не определена (стоп-фактор не проверяется).",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AreaFact"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "canonical_molecule_id",
+        "inn",
+        "modality",
+        "criteria"
+      ]
+    },
+    "SourceConflict": {
+      "type": "object",
+      "properties": {
+        "explanation": {
+          "type": "string"
+        },
+        "field": {
+          "description": "Поле, по которому источники расходятся (например 'phase', 'inn').",
+          "type": "string"
+        },
+        "source_urls": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "field",
+        "explanation",
+        "source_urls"
+      ]
+    },
+    "StopReason": {
+      "type": "string",
+      "enum": [
+        "LACK_OF_EFFICACY",
+        "CRITICAL_TOXICITY",
+        "BUSINESS",
+        "ENROLLMENT",
+        "OTHER",
+        "UNKNOWN"
+      ]
+    },
+    "StoppedTrial": {
+      "type": "object",
+      "properties": {
+        "quote": {
+          "description": "Дословно why_stopped из реестра.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reason": {
+          "$ref": "#/$defs/StopReason"
+        },
+        "registry_id": {
+          "type": "string"
+        },
+        "source_url": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "registry_id",
+        "reason",
+        "source_url"
+      ]
+    }
+  }
+}

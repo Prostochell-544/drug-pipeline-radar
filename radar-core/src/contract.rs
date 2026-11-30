@@ -5,7 +5,9 @@
 //!   `staged_records.normalized_json`; `radar-core process` превращает её в
 //!   канонические молекулы, исследования и события;
 //! * [`ReleaseReport`] — вывод `radar-core release --json` (топ кандидатов);
-//! * [`SimulateReport`] — вывод `radar-core simulate --json` (фармакоэкономика).
+//! * [`SimulateReport`] — вывод `radar-core simulate --json` (фармакоэкономика);
+//! * [`ScoringBatch`] / [`ScoreReport`] — вход и вывод `radar-core score` (скоринг,
+//!   типы — в [`crate::scoring`]).
 //!
 //! Rust-типы — источник истины. JSON Schema для Python генерируется из них
 //! (`radar-core schema`) в `contracts/schema/`; тест `schemas_are_up_to_date`
@@ -14,6 +16,7 @@
 //! повышения [`CONTRACT_VERSION`].
 
 use crate::models::*;
+use crate::scoring::{ScoreBreakdown, ScoreReport, ScoringBatch, Tier};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
@@ -476,7 +479,8 @@ pub struct ReleaseReport {
     pub snapshot_ids: Vec<String>,
     /// Версия формулы скоринга (меняется при изменении весов).
     pub scoring_version: String,
-    /// Кандидаты по убыванию score; rank начинается с 1.
+    /// Кандидаты по порядку выдачи; rank начинается с 1. С `score_breakdown` —
+    /// по Tier (A → C), внутри ранга по убыванию score; без него — по убыванию score.
     pub candidates: Vec<Candidate>,
     #[serde(default)]
     pub warnings: Vec<String>,
@@ -499,13 +503,17 @@ pub struct Candidate {
     #[serde(default)]
     pub dev_codes: Vec<String>,
     pub modality: Modality,
-    /// Итоговый балл 0–100.
+    /// Итоговый балл 0–100 (= score_breakdown.potential_score, если раскладка есть).
     pub score: f64,
     /// Балл в предыдущем выпуске; null — кандидат новый.
     pub score_prev: Option<f64>,
     pub decision: DecisionType,
-    /// Разложение балла: сумма вычисленных вкладов = score.
+    /// Разложение балла по блокам: сумма вычисленных вкладов = score.
     pub score_components: Vec<ScoreComponent>,
+    /// Полная раскладка: стоп-факторы, 16 подкритериев, DataConfidence, Tier, лог.
+    /// Необязательное поле (добавлено без смены версии контракта).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub score_breakdown: Option<ScoreBreakdown>,
     /// События окна, изменившие приоритет.
     #[serde(default)]
     pub events: Vec<CandidateEvent>,
@@ -519,15 +527,15 @@ pub struct Candidate {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ScoreComponent {
-    /// Машинный код: CLINICAL_SIGNAL, DEVELOPMENT_STAGE, IP_WINDOW, IZVARINO_FIT, RF_UNMET_NEED, …
+    /// Машинный код блока: CLINICAL_SIGNAL, COHORT_NEED_RF, COMPETITIVE_WINDOW, IP_RF, IZVARINO_FIT.
     pub code: String,
     /// Подпись для интерфейса.
     pub label: String,
     /// Вес компонента, 0–1.
     pub weight: f64,
-    /// Нормированное значение 0–1; null при NOT_EXTRACTED / NOT_APPLICABLE.
+    /// Нормированное значение 0–1 (средний балл блока / 5); null при NOT_EXTRACTED / NOT_APPLICABLE.
     pub value: Option<f64>,
-    /// Вклад в баллах; null, если value = null (не 0).
+    /// Вклад в баллах после перевзвешивания по доступным критериям; null, если value = null (не 0).
     pub contribution: Option<f64>,
     pub status: ComponentStatus,
     /// Объяснение на русском, с указанием источника данных.
@@ -589,8 +597,16 @@ impl ReleaseReport {
             if c.rank as usize != i + 1 {
                 out.push(format!("{id}: rank {} вместо {}", c.rank, i + 1));
             }
-            if i > 0 && c.score > self.candidates[i - 1].score {
-                out.push(format!("{id}: кандидаты не упорядочены по убыванию score"));
+            if i > 0 {
+                let prev = &self.candidates[i - 1];
+                let tier = |c: &Candidate| c.score_breakdown.as_ref().map(|b| b.tier);
+                let ordered = match (tier(prev), tier(c)) {
+                    (Some(a), Some(b)) => a < b || (a == b && prev.score >= c.score),
+                    _ => prev.score >= c.score,
+                };
+                if !ordered {
+                    out.push(format!("{id}: нарушен порядок выдачи (Tier, затем score по убыванию)"));
+                }
             }
             if !(0.0..=100.0).contains(&c.score) {
                 out.push(format!("{id}: score {} вне 0–100", c.score));
@@ -610,6 +626,32 @@ impl ReleaseReport {
             }
             if (sum - c.score).abs() > 0.01 {
                 out.push(format!("{id}: сумма вкладов {sum:.2} ≠ score {:.2}", c.score));
+            }
+            if let Some(b) = &c.score_breakdown {
+                out.extend(crate::scoring::breakdown_problems(b).into_iter().map(|p| format!("{id}: {p}")));
+                if b.potential_score.is_none_or(|p| (p - c.score).abs() > 0.01) {
+                    out.push(format!("{id}: score ≠ score_breakdown.potential_score"));
+                }
+                if b.decision != c.decision {
+                    out.push(format!("{id}: decision ≠ score_breakdown.decision"));
+                }
+                if b.scoring_version != self.scoring_version {
+                    out.push(format!("{id}: scoring_version раскладки ≠ выпуска"));
+                }
+                for blk in &b.blocks {
+                    let comp = c.score_components.iter().find(|sc| sc.code == blk.code.as_str());
+                    let same = comp.is_some_and(|sc| match (sc.contribution, blk.contribution) {
+                        (Some(x), Some(y)) => (x - y).abs() <= 0.01,
+                        (None, None) => true,
+                        _ => false,
+                    });
+                    if !same {
+                        out.push(format!("{id}/{}: score_components не совпадает с блоком раскладки", blk.code));
+                    }
+                }
+                if b.tier == Tier::TierC && c.decision != DecisionType::Deprioritize {
+                    out.push(format!("{id}: TIER_C — только DEPRIORITIZE"));
+                }
             }
         }
         out
@@ -776,6 +818,8 @@ pub fn json_schemas() -> Vec<(&'static str, String)> {
         ("staged_record.schema.json", render::<StagedRecord>()),
         ("release_report.schema.json", render::<ReleaseReport>()),
         ("simulate_report.schema.json", render::<SimulateReport>()),
+        ("scoring_input.schema.json", render::<ScoringBatch>()),
+        ("score_report.schema.json", render::<ScoreReport>()),
     ]
 }
 

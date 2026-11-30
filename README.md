@@ -7,12 +7,13 @@
 
 | Компонент | Язык | Назначение |
 |---|---|---|
-| `radar-core/` | Rust | контракт данных, валидация; далее — дедупликация, скоринг, фармакоэкономика |
+| `radar-core/` | Rust | контракт данных, валидация, прозрачный скоринг; далее — дедупликация, фармакоэкономика |
 | `radar-ingest/` | Python | импорт эталона, адаптеры реестров, Excel, хуки, LLM-экстрактор |
 | `radar-ui/` | Python | локальное демо и интерактивная схема маршрута РПЖ |
 | `migrations/` | SQL | единая схема SQLite для Rust и Python (`001_init`, `002_staging`) |
 | `contracts/` | JSON Schema | форматы обмена Python ↔ Rust и синтетические фикстуры |
 
+Методика оценки перспективности: [docs/methodology/scoring.md](docs/methodology/scoring.md).
 Как работаем: [CONTRIBUTING.md](CONTRIBUTING.md). Бриф Python-части:
 [docs/handoff/python-ingest-ui.md](docs/handoff/python-ingest-ui.md). Контракты:
 [contracts/README.md](contracts/README.md).

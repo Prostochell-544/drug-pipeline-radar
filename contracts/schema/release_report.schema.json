@@ -4,7 +4,7 @@
   "type": "object",
   "properties": {
     "candidates": {
-      "description": "Кандидаты по убыванию score; rank начинается с 1.",
+      "description": "Кандидаты по порядку выдачи; rank начинается с 1. С `score_breakdown` —\nпо Tier (A → C), внутри ранга по убыванию score; без него — по убыванию score.",
       "type": "array",
       "items": {
         "$ref": "#/$defs/Candidate"
@@ -51,6 +51,67 @@
     "candidates"
   ],
   "$defs": {
+    "BlockCode": {
+      "type": "string",
+      "enum": [
+        "CLINICAL_SIGNAL",
+        "COHORT_NEED_RF",
+        "COMPETITIVE_WINDOW",
+        "IP_RF",
+        "IZVARINO_FIT"
+      ]
+    },
+    "BlockScore": {
+      "type": "object",
+      "properties": {
+        "available_weight": {
+          "description": "Вес подкритериев блока, по которым есть данные.",
+          "type": "number",
+          "format": "double"
+        },
+        "code": {
+          "$ref": "#/$defs/BlockCode"
+        },
+        "contribution": {
+          "description": "Вклад блока в PotentialScore, баллы; null — нет данных.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "criteria": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CriterionScore"
+          }
+        },
+        "label": {
+          "type": "string"
+        },
+        "score": {
+          "description": "Средневзвешенный балл блока 0–5; null — нет данных ни по одному подкритерию.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "weight": {
+          "description": "Вес блока (сумма весов подкритериев), 0–1.",
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "label",
+        "weight",
+        "available_weight",
+        "criteria"
+      ]
+    },
     "Candidate": {
       "type": "object",
       "properties": {
@@ -107,12 +168,23 @@
           ]
         },
         "score": {
-          "description": "Итоговый балл 0–100.",
+          "description": "Итоговый балл 0–100 (= score_breakdown.potential_score, если раскладка есть).",
           "type": "number",
           "format": "double"
         },
+        "score_breakdown": {
+          "description": "Полная раскладка: стоп-факторы, 16 подкритериев, DataConfidence, Tier, лог.\nНеобязательное поле (добавлено без смены версии контракта).",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ScoreBreakdown"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "score_components": {
-          "description": "Разложение балла: сумма вычисленных вкладов = score.",
+          "description": "Разложение балла по блокам: сумма вычисленных вкладов = score.",
           "type": "array",
           "items": {
             "$ref": "#/$defs/ScoreComponent"
@@ -266,6 +338,101 @@
         "NOT_APPLICABLE"
       ]
     },
+    "CriterionCode": {
+      "type": "string",
+      "enum": [
+        "EFFICACY",
+        "SAFETY",
+        "DESIGN",
+        "REG_MOMENTUM",
+        "COHORT_SIZE",
+        "UNMET_NEED_RF",
+        "CAGR",
+        "DENSITY_5Y",
+        "TIME_GAP",
+        "DIFFERENTIATION",
+        "PATENT_WINDOW",
+        "OWNER_TYPE",
+        "UMBRELLA_RISK",
+        "MODALITY_FIT",
+        "ECONOMICS_HTA",
+        "FUNDING_CHANNEL"
+      ]
+    },
+    "CriterionScore": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/CriterionCode"
+        },
+        "contribution": {
+          "description": "Вклад в PotentialScore после перевзвешивания: 100 × (score/5) × weight / available_weight.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "data_status": {
+          "$ref": "#/$defs/DataStatus"
+        },
+        "label": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "score": {
+          "description": "0–5; null — нет данных (не 0).",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0
+        },
+        "source_url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "status": {
+          "$ref": "#/$defs/CriterionStatus"
+        },
+        "weight": {
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "label",
+        "weight",
+        "status",
+        "data_status",
+        "reason"
+      ]
+    },
+    "CriterionStatus": {
+      "type": "string",
+      "enum": [
+        "OBSERVED",
+        "ESTIMATED",
+        "NOT_EXTRACTED",
+        "NOT_APPLICABLE"
+      ]
+    },
+    "DataStatus": {
+      "type": "string",
+      "enum": [
+        "OBSERVED",
+        "ESTIMATED",
+        "MISSING"
+      ]
+    },
     "DateWindow": {
       "type": "object",
       "properties": {
@@ -316,6 +483,78 @@
         "OTHER"
       ]
     },
+    "GateCode": {
+      "type": "string",
+      "enum": [
+        "TRIAL_STOPPED_FUTILITY",
+        "TRIAL_STOPPED_TOXICITY",
+        "TRIAL_STOPPED_UNKNOWN",
+        "REGULATORY_REJECTION",
+        "LICENSE_WITHDRAWN",
+        "REGULATORY_NEGATIVE_OTHER",
+        "INCOMPATIBLE_AREA",
+        "HARD_IP_BLOCK",
+        "HARD_IP_BLOCK_UNSOURCED",
+        "LOW_DATA_CONFIDENCE",
+        "CONFLICTING_SOURCES"
+      ]
+    },
+    "GateResult": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "$ref": "#/$defs/GateStatus"
+        },
+        "triggers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/GateTrigger"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "triggers"
+      ]
+    },
+    "GateStatus": {
+      "type": "string",
+      "enum": [
+        "PASS",
+        "WATCH",
+        "REJECT"
+      ]
+    },
+    "GateTrigger": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/GateCode"
+        },
+        "explanation": {
+          "type": "string"
+        },
+        "source_urls": {
+          "description": "Ссылки на источник; для REJECT обязательна хотя бы одна.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "status": {
+          "description": "WATCH или REJECT.",
+          "$ref": "#/$defs/GateStatus"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "status",
+        "explanation",
+        "source_urls"
+      ]
+    },
     "GrlsStatus": {
       "type": "string",
       "enum": [
@@ -323,6 +562,27 @@
         "NOT_REGISTERED",
         "NOT_VERIFIED",
         "UNKNOWN"
+      ]
+    },
+    "MissingCriteria": {
+      "type": "object",
+      "properties": {
+        "criteria": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CriterionCode"
+          }
+        },
+        "total_weight": {
+          "description": "Суммарный вес пропущенных критериев, 0–1.",
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "criteria",
+        "total_weight"
       ]
     },
     "Modality": {
@@ -407,15 +667,77 @@
         "grls_status"
       ]
     },
+    "ScoreBreakdown": {
+      "description": "Полная раскладка оценки кандидата (входит в `ReleaseReport` и `ScoreReport`).",
+      "type": "object",
+      "properties": {
+        "blocks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/BlockScore"
+          }
+        },
+        "data_confidence": {
+          "description": "DataConfidence, %: доля суммарного веса критериев, по которым есть данные.",
+          "type": "number",
+          "format": "double"
+        },
+        "decision": {
+          "$ref": "#/$defs/DecisionType"
+        },
+        "decision_reason": {
+          "type": "string"
+        },
+        "gate": {
+          "$ref": "#/$defs/GateResult"
+        },
+        "log": {
+          "description": "Пошаговый лог расчёта на русском.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "missing_criteria": {
+          "$ref": "#/$defs/MissingCriteria"
+        },
+        "potential_score": {
+          "description": "PotentialScore 0–100 по доступным критериям; null — ни одного критерия с данными.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "scoring_version": {
+          "type": "string"
+        },
+        "tier": {
+          "$ref": "#/$defs/Tier"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "scoring_version",
+        "data_confidence",
+        "missing_criteria",
+        "gate",
+        "tier",
+        "decision",
+        "decision_reason",
+        "blocks",
+        "log"
+      ]
+    },
     "ScoreComponent": {
       "type": "object",
       "properties": {
         "code": {
-          "description": "Машинный код: CLINICAL_SIGNAL, DEVELOPMENT_STAGE, IP_WINDOW, IZVARINO_FIT, RF_UNMET_NEED, …",
+          "description": "Машинный код блока: CLINICAL_SIGNAL, COHORT_NEED_RF, COMPETITIVE_WINDOW, IP_RF, IZVARINO_FIT.",
           "type": "string"
         },
         "contribution": {
-          "description": "Вклад в баллах; null, если value = null (не 0).",
+          "description": "Вклад в баллах после перевзвешивания по доступным критериям; null, если value = null (не 0).",
           "type": [
             "number",
             "null"
@@ -441,7 +763,7 @@
           "$ref": "#/$defs/ComponentStatus"
         },
         "value": {
-          "description": "Нормированное значение 0–1; null при NOT_EXTRACTED / NOT_APPLICABLE.",
+          "description": "Нормированное значение 0–1 (средний балл блока / 5); null при NOT_EXTRACTED / NOT_APPLICABLE.",
           "type": [
             "number",
             "null"
@@ -461,6 +783,14 @@
         "weight",
         "status",
         "reason"
+      ]
+    },
+    "Tier": {
+      "type": "string",
+      "enum": [
+        "TIER_A",
+        "TIER_B",
+        "TIER_C"
       ]
     },
     "TrialStatus": {

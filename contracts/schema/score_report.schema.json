@@ -1,0 +1,585 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ScoreReport",
+  "description": "Вывод `radar-core score --json`.",
+  "type": "object",
+  "properties": {
+    "config": {
+      "description": "Применённые веса и пороги.",
+      "$ref": "#/$defs/ScoringConfig"
+    },
+    "contract_version": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "results": {
+      "description": "Кандидаты в порядке выдачи (Tier, затем PotentialScore по убыванию).",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ScoredCandidate"
+      }
+    },
+    "scoring_version": {
+      "type": "string"
+    },
+    "warnings": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "scoring_version",
+    "config",
+    "results"
+  ],
+  "$defs": {
+    "BlockCode": {
+      "type": "string",
+      "enum": [
+        "CLINICAL_SIGNAL",
+        "COHORT_NEED_RF",
+        "COMPETITIVE_WINDOW",
+        "IP_RF",
+        "IZVARINO_FIT"
+      ]
+    },
+    "BlockScore": {
+      "type": "object",
+      "properties": {
+        "available_weight": {
+          "description": "Вес подкритериев блока, по которым есть данные.",
+          "type": "number",
+          "format": "double"
+        },
+        "code": {
+          "$ref": "#/$defs/BlockCode"
+        },
+        "contribution": {
+          "description": "Вклад блока в PotentialScore, баллы; null — нет данных.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "criteria": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CriterionScore"
+          }
+        },
+        "label": {
+          "type": "string"
+        },
+        "score": {
+          "description": "Средневзвешенный балл блока 0–5; null — нет данных ни по одному подкритерию.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "weight": {
+          "description": "Вес блока (сумма весов подкритериев), 0–1.",
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "label",
+        "weight",
+        "available_weight",
+        "criteria"
+      ]
+    },
+    "CriterionCode": {
+      "type": "string",
+      "enum": [
+        "EFFICACY",
+        "SAFETY",
+        "DESIGN",
+        "REG_MOMENTUM",
+        "COHORT_SIZE",
+        "UNMET_NEED_RF",
+        "CAGR",
+        "DENSITY_5Y",
+        "TIME_GAP",
+        "DIFFERENTIATION",
+        "PATENT_WINDOW",
+        "OWNER_TYPE",
+        "UMBRELLA_RISK",
+        "MODALITY_FIT",
+        "ECONOMICS_HTA",
+        "FUNDING_CHANNEL"
+      ]
+    },
+    "CriterionScore": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/CriterionCode"
+        },
+        "contribution": {
+          "description": "Вклад в PotentialScore после перевзвешивания: 100 × (score/5) × weight / available_weight.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "data_status": {
+          "$ref": "#/$defs/DataStatus"
+        },
+        "label": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "score": {
+          "description": "0–5; null — нет данных (не 0).",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0
+        },
+        "source_url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "status": {
+          "$ref": "#/$defs/CriterionStatus"
+        },
+        "weight": {
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "label",
+        "weight",
+        "status",
+        "data_status",
+        "reason"
+      ]
+    },
+    "CriterionStatus": {
+      "type": "string",
+      "enum": [
+        "OBSERVED",
+        "ESTIMATED",
+        "NOT_EXTRACTED",
+        "NOT_APPLICABLE"
+      ]
+    },
+    "DataStatus": {
+      "type": "string",
+      "enum": [
+        "OBSERVED",
+        "ESTIMATED",
+        "MISSING"
+      ]
+    },
+    "DecisionType": {
+      "type": "string",
+      "enum": [
+        "DEVELOP",
+        "LICENSE",
+        "MANUFACTURE",
+        "WAIT",
+        "WATCH",
+        "DEPRIORITIZE"
+      ]
+    },
+    "GateCode": {
+      "type": "string",
+      "enum": [
+        "TRIAL_STOPPED_FUTILITY",
+        "TRIAL_STOPPED_TOXICITY",
+        "TRIAL_STOPPED_UNKNOWN",
+        "REGULATORY_REJECTION",
+        "LICENSE_WITHDRAWN",
+        "REGULATORY_NEGATIVE_OTHER",
+        "INCOMPATIBLE_AREA",
+        "HARD_IP_BLOCK",
+        "HARD_IP_BLOCK_UNSOURCED",
+        "LOW_DATA_CONFIDENCE",
+        "CONFLICTING_SOURCES"
+      ]
+    },
+    "GateResult": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "$ref": "#/$defs/GateStatus"
+        },
+        "triggers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/GateTrigger"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "triggers"
+      ]
+    },
+    "GateStatus": {
+      "type": "string",
+      "enum": [
+        "PASS",
+        "WATCH",
+        "REJECT"
+      ]
+    },
+    "GateTrigger": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/GateCode"
+        },
+        "explanation": {
+          "type": "string"
+        },
+        "source_urls": {
+          "description": "Ссылки на источник; для REJECT обязательна хотя бы одна.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "status": {
+          "description": "WATCH или REJECT.",
+          "$ref": "#/$defs/GateStatus"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "status",
+        "explanation",
+        "source_urls"
+      ]
+    },
+    "MissingCriteria": {
+      "type": "object",
+      "properties": {
+        "criteria": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CriterionCode"
+          }
+        },
+        "total_weight": {
+          "description": "Суммарный вес пропущенных критериев, 0–1.",
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "criteria",
+        "total_weight"
+      ]
+    },
+    "Modality": {
+      "type": "string",
+      "enum": [
+        "SMALL_MOLECULE",
+        "PEPTIDE",
+        "PROTEIN",
+        "MONOCLONAL_ANTIBODY",
+        "ADC",
+        "RADIOPHARMACEUTICAL",
+        "CELL_THERAPY",
+        "GENE_THERAPY",
+        "MRNA_LNP",
+        "PLASMID_DNA",
+        "OTHER",
+        "UNSPECIFIED"
+      ]
+    },
+    "ScoreBreakdown": {
+      "description": "Полная раскладка оценки кандидата (входит в `ReleaseReport` и `ScoreReport`).",
+      "type": "object",
+      "properties": {
+        "blocks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/BlockScore"
+          }
+        },
+        "data_confidence": {
+          "description": "DataConfidence, %: доля суммарного веса критериев, по которым есть данные.",
+          "type": "number",
+          "format": "double"
+        },
+        "decision": {
+          "$ref": "#/$defs/DecisionType"
+        },
+        "decision_reason": {
+          "type": "string"
+        },
+        "gate": {
+          "$ref": "#/$defs/GateResult"
+        },
+        "log": {
+          "description": "Пошаговый лог расчёта на русском.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "missing_criteria": {
+          "$ref": "#/$defs/MissingCriteria"
+        },
+        "potential_score": {
+          "description": "PotentialScore 0–100 по доступным критериям; null — ни одного критерия с данными.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "scoring_version": {
+          "type": "string"
+        },
+        "tier": {
+          "$ref": "#/$defs/Tier"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "scoring_version",
+        "data_confidence",
+        "missing_criteria",
+        "gate",
+        "tier",
+        "decision",
+        "decision_reason",
+        "blocks",
+        "log"
+      ]
+    },
+    "ScoredCandidate": {
+      "type": "object",
+      "properties": {
+        "breakdown": {
+          "$ref": "#/$defs/ScoreBreakdown"
+        },
+        "canonical_molecule_id": {
+          "type": "string"
+        },
+        "inn": {
+          "type": "string"
+        },
+        "modality": {
+          "$ref": "#/$defs/Modality"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "canonical_molecule_id",
+        "inn",
+        "modality",
+        "breakdown"
+      ]
+    },
+    "ScoringConfig": {
+      "description": "Полная конфигурация скоринга.",
+      "type": "object",
+      "properties": {
+        "therapeutic_areas": {
+          "description": "Терапевтические области профиля компании (`[scope].therapeutic_areas`);\nобласть кандидата совпадает с элементом или начинается с «элемент/».",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "thresholds": {
+          "$ref": "#/$defs/Thresholds"
+        },
+        "weights": {
+          "$ref": "#/$defs/Weights"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "weights",
+        "thresholds",
+        "therapeutic_areas"
+      ]
+    },
+    "Thresholds": {
+      "description": "Пороги ранжирования и ветвления рекомендации.",
+      "type": "object",
+      "properties": {
+        "hard_ip_block_years": {
+          "description": "Жёсткий IP-блок: лет до истечения патента Big Pharma больше этого значения.",
+          "type": "number",
+          "format": "double",
+          "default": 10.0
+        },
+        "high_modality_fit_min": {
+          "description": "«Высокий» балл MODALITY_FIT (0–5).",
+          "type": "integer",
+          "format": "uint8",
+          "default": 4,
+          "maximum": 255,
+          "minimum": 0
+        },
+        "high_owner_type_min": {
+          "description": "«Высокий» балл OWNER_TYPE (0–5).",
+          "type": "integer",
+          "format": "uint8",
+          "default": 4,
+          "maximum": 255,
+          "minimum": 0
+        },
+        "min_confidence_for_tier_a": {
+          "description": "DataConfidence (%) для TIER_A; ниже — стоп-фактор WATCH.",
+          "type": "number",
+          "format": "double",
+          "default": 70.0
+        },
+        "own_development_patent_years_max": {
+          "description": "Собственная разработка: лет до истечения ключевого патента, до.",
+          "type": "number",
+          "format": "double",
+          "default": 7.0
+        },
+        "own_development_patent_years_min": {
+          "description": "Собственная разработка: лет до истечения ключевого патента, от.",
+          "type": "number",
+          "format": "double",
+          "default": 3.0
+        },
+        "tier_a_min_score": {
+          "description": "TIER_A: PotentialScore не ниже.",
+          "type": "number",
+          "format": "double",
+          "default": 75.0
+        },
+        "tier_b_min_score": {
+          "description": "TIER_B: PotentialScore не ниже (иначе TIER_C, если данных достаточно).",
+          "type": "number",
+          "format": "double",
+          "default": 55.0
+        }
+      },
+      "additionalProperties": false
+    },
+    "Tier": {
+      "type": "string",
+      "enum": [
+        "TIER_A",
+        "TIER_B",
+        "TIER_C"
+      ]
+    },
+    "Weights": {
+      "description": "Веса 16 подкритериев. Вес блока — сумма весов его подкритериев.",
+      "type": "object",
+      "properties": {
+        "cagr": {
+          "type": "number",
+          "format": "double",
+          "default": 0.05
+        },
+        "cohort_size": {
+          "type": "number",
+          "format": "double",
+          "default": 0.1
+        },
+        "density_5y": {
+          "type": "number",
+          "format": "double",
+          "default": 0.08
+        },
+        "design": {
+          "type": "number",
+          "format": "double",
+          "default": 0.05
+        },
+        "differentiation": {
+          "type": "number",
+          "format": "double",
+          "default": 0.06
+        },
+        "economics_hta": {
+          "type": "number",
+          "format": "double",
+          "default": 0.05
+        },
+        "efficacy": {
+          "type": "number",
+          "format": "double",
+          "default": 0.1
+        },
+        "funding_channel": {
+          "type": "number",
+          "format": "double",
+          "default": 0.03
+        },
+        "modality_fit": {
+          "type": "number",
+          "format": "double",
+          "default": 0.07
+        },
+        "owner_type": {
+          "type": "number",
+          "format": "double",
+          "default": 0.04
+        },
+        "patent_window": {
+          "type": "number",
+          "format": "double",
+          "default": 0.08
+        },
+        "reg_momentum": {
+          "type": "number",
+          "format": "double",
+          "default": 0.04
+        },
+        "safety": {
+          "type": "number",
+          "format": "double",
+          "default": 0.06
+        },
+        "time_gap": {
+          "type": "number",
+          "format": "double",
+          "default": 0.06
+        },
+        "umbrella_risk": {
+          "type": "number",
+          "format": "double",
+          "default": 0.03
+        },
+        "unmet_need_rf": {
+          "type": "number",
+          "format": "double",
+          "default": 0.1
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

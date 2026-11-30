@@ -32,6 +32,8 @@ SCHEMAS = {
     "release_": "release_report.schema.json",
     "simulate_": "simulate_report.schema.json",
     "hook_": "hook_payload.schema.json",
+    "scoring_input": "scoring_input.schema.json",
+    "score_report": "score_report.schema.json",
 }
 
 
@@ -66,7 +68,7 @@ class FixturesMatchSchemas(unittest.TestCase):
                     errors = sorted(v.iter_errors(load(f)), key=lambda e: list(e.path))
                     self.assertEqual([], [f"{list(e.path)}: {e.message}" for e in errors])
                     seen += 1
-        self.assertGreaterEqual(seen, 8)
+        self.assertGreaterEqual(seen, 10)
 
     def test_staged_fixtures_pass_python_checks(self):
         for f in sorted(FIXTURES.glob("staged_*.json")):

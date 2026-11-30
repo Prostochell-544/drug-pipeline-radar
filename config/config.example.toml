@@ -96,6 +96,52 @@ user_env = "RADAR_SMTP_USER"
 password_env = "RADAR_SMTP_PASSWORD"
 to_env = "RADAR_SMTP_TO"
 
+# --- Оценка перспективности (radar-core score / release) ---
+# Методика: docs/methodology/scoring.md. Значения ниже — значения по умолчанию.
+# Сумма 16 весов обязана быть 1.0 (допуск 1e-6), иначе radar-core откажется
+# считать. Вес блока = сумма весов его подкритериев. Любое изменение весов или
+# порогов меняет scoring_version в выпуске. Опечатка в имени ключа — ошибка.
+
+[scoring.weights]
+# Блок 1. Клинический сигнал — 0.25
+efficacy = 0.10
+safety = 0.06
+design = 0.05
+reg_momentum = 0.04
+# Блок 2. Когорта и потребность в РФ — 0.25
+cohort_size = 0.10
+unmet_need_rf = 0.10
+cagr = 0.05
+# Блок 3. Конкурентное окно 5–10 лет — 0.20
+density_5y = 0.08
+time_gap = 0.06
+differentiation = 0.06
+# Блок 4. Патенты и IP в РФ/ЕАПВ — 0.15
+patent_window = 0.08
+owner_type = 0.04
+umbrella_risk = 0.03
+# Блок 5. Фит с «Изварино Фарма» и экономика РФ — 0.15
+modality_fit = 0.07
+economics_hta = 0.05
+funding_channel = 0.03
+
+[scoring.thresholds]
+# TIER_A: PotentialScore ≥ tier_a_min_score, DataConfidence ≥ min_confidence_for_tier_a,
+# стоп-факторы PASS. TIER_B: PotentialScore ≥ tier_b_min_score или мало данных.
+tier_a_min_score = 75.0
+tier_b_min_score = 55.0
+# DataConfidence, %; ниже — стоп-фактор WATCH (LOW_DATA_CONFIDENCE)
+min_confidence_for_tier_a = 70.0
+# Собственная разработка (DEVELOP): ключевой патент истекает через min–max лет
+own_development_patent_years_min = 3.0
+own_development_patent_years_max = 7.0
+# «Высокий» балл 0–5 для MODALITY_FIT (→ DEVELOP) и OWNER_TYPE (→ LICENSE)
+high_modality_fit_min = 4
+high_owner_type_min = 4
+# Жёсткий IP-блок (REJECT): патент Big Pharma действует дольше N лет и пути лицензирования нет
+hard_ip_block_years = 10.0
+# Совместимые терапевтические области стоп-фактор берёт из [scope].therapeutic_areas.
+
 [pharmacoec]
 # Сценарный порог ICER = 3 × номинальный ВВП РФ на душу населения (допущение сценария).
 # Значение ВВП задаётся пользователем с годом цен и ссылкой на Росстат.

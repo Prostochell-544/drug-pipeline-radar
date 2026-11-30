@@ -1,0 +1,892 @@
+{
+  "contract_version": 1,
+  "scoring_version": "scoring-v1-28b00368fea4",
+  "config": {
+    "weights": {
+      "efficacy": 0.1,
+      "safety": 0.06,
+      "design": 0.05,
+      "reg_momentum": 0.04,
+      "cohort_size": 0.1,
+      "unmet_need_rf": 0.1,
+      "cagr": 0.05,
+      "density_5y": 0.08,
+      "time_gap": 0.06,
+      "differentiation": 0.06,
+      "patent_window": 0.08,
+      "owner_type": 0.04,
+      "umbrella_risk": 0.03,
+      "modality_fit": 0.07,
+      "economics_hta": 0.05,
+      "funding_channel": 0.03
+    },
+    "thresholds": {
+      "tier_a_min_score": 75.0,
+      "tier_b_min_score": 55.0,
+      "min_confidence_for_tier_a": 70.0,
+      "own_development_patent_years_min": 3.0,
+      "own_development_patent_years_max": 7.0,
+      "high_modality_fit_min": 4,
+      "high_owner_type_min": 4,
+      "hard_ip_block_years": 10.0
+    },
+    "therapeutic_areas": [
+      "oncology",
+      "cardiology",
+      "endocrinology"
+    ]
+  },
+  "results": [
+    {
+      "canonical_molecule_id": "mol_demoxutamide",
+      "inn": "demoxutamide",
+      "modality": "SMALL_MOLECULE",
+      "breakdown": {
+        "scoring_version": "scoring-v1-28b00368fea4",
+        "potential_score": 76.94117647058825,
+        "data_confidence": 85.00000000000001,
+        "missing_criteria": {
+          "criteria": [
+            "UNMET_NEED_RF",
+            "ECONOMICS_HTA"
+          ],
+          "total_weight": 0.15000000000000002
+        },
+        "gate": {
+          "status": "PASS",
+          "triggers": []
+        },
+        "tier": "TIER_A",
+        "decision": "LICENSE",
+        "decision_reason": "лицензирование: патент действует ещё 12.0 г., OWNER_TYPE 5/5",
+        "blocks": [
+          {
+            "code": "CLINICAL_SIGNAL",
+            "label": "Клинический сигнал",
+            "weight": 0.25,
+            "available_weight": 0.25,
+            "score": 4.12,
+            "contribution": 24.235294117647058,
+            "criteria": [
+              {
+                "code": "EFFICACY",
+                "label": "Эффективность (HR / прирост ответа)",
+                "weight": 0.1,
+                "score": 4,
+                "contribution": 9.411764705882351,
+                "status": "OBSERVED",
+                "data_status": "OBSERVED",
+                "reason": "rPFS HR 0.62 (верхняя граница 95% ДИ 0.88) внутри одного КИ; медиана OS не извлечена",
+                "source_url": "https://pubmed.ncbi.nlm.nih.gov/99999901/"
+              },
+              {
+                "code": "SAFETY",
+                "label": "Безопасность (НЯ ≥3, отмены, SAE)",
+                "weight": 0.06,
+                "score": 3,
+                "contribution": 4.235294117647058,
+                "status": "OBSERVED",
+                "data_status": "OBSERVED",
+                "reason": "НЯ ≥3: 31% против 24% в контроле (Δ +7.0 п.п.); отмены из-за НЯ 9%; штраф 0",
+                "source_url": "https://pubmed.ncbi.nlm.nih.gov/99999901/"
+              },
+              {
+                "code": "DESIGN",
+                "label": "Дизайн КИ",
+                "weight": 0.05,
+                "score": 5,
+                "contribution": 5.88235294117647,
+                "status": "OBSERVED",
+                "data_status": "OBSERVED",
+                "reason": "рандомизированное (+2), активный контроль (+1), N = 600 (+1, плановое), PCWG3 (+1)",
+                "source_url": "https://clinicaltrials.gov/study/NCT99990001"
+              },
+              {
+                "code": "REG_MOMENTUM",
+                "label": "Регуляторная динамика",
+                "weight": 0.04,
+                "score": 5,
+                "contribution": 4.705882352941176,
+                "status": "OBSERVED",
+                "data_status": "OBSERVED",
+                "reason": "одобрение FDA 2026-11-18 (NDA999901) в окне среза",
+                "source_url": "https://www.accessdata.fda.gov/scripts/cder/daf/index.cfm?event=overview.process&ApplNo=999901"
+              }
+            ]
+          },
+          {
+            "code": "COHORT_NEED_RF",
+            "label": "Когорта и потребность в РФ",
+            "weight": 0.25,
+            "available_weight": 0.15000000000000002,
+            "score": 3.6666666666666665,
+            "contribution": 12.941176470588234,
+            "criteria": [
+              {
+                "code": "COHORT_SIZE",
+                "label": "Размер целевой когорты в РФ",
+                "weight": 0.1,
+                "score": 4,
+                "contribution": 9.411764705882351,
+                "status": "ESTIMATED",
+                "data_status": "ESTIMATED",
+                "reason": "N_target ≈ 5 400 пациентов/год (пациенты, не ЗНО): мКРРПЖ после ARPI, воронка — допущение",
+                "source_url": null
+              },
+              {
+                "code": "UNMET_NEED_RF",
+                "label": "Неудовлетворённая потребность в РФ",
+                "weight": 0.1,
+                "score": null,
+                "contribution": null,
+                "status": "NOT_EXTRACTED",
+                "data_status": "MISSING",
+                "reason": "ГРЛС и клинреки Минздрава/RUSSCO по этой линии не сверены",
+                "source_url": null
+              },
+              {
+                "code": "CAGR",
+                "label": "Динамика когорты (CAGR)",
+                "weight": 0.05,
+                "score": 3,
+                "contribution": 3.529411764705882,
+                "status": "ESTIMATED",
+                "data_status": "ESTIMATED",
+                "reason": "CAGR когорты +3.1% в год (допущение сценария BASE)",
+                "source_url": null
+              }
+            ]
+          },
+          {
+            "code": "COMPETITIVE_WINDOW",
+            "label": "Конкурентное окно 5–10 лет",
+            "weight": 0.2,
+            "available_weight": 0.2,
+            "score": 3.2999999999999994,
+            "contribution": 15.52941176470588,
+            "criteria": [
+              {
+                "code": "DENSITY_5Y",
+                "label": "Плотность конкурентов II–III фазы",
+                "weight": 0.08,
+                "score": 3,
+                "contribution": 5.647058823529411,
+                "status": "OBSERVED",
+                "data_status": "OBSERVED",
+                "reason": "3 прямых конкурента (ингибиторы AR) в фазах II–III в мКРРПЖ",
+                "source_url": null
+              },
+              {
+                "code": "TIME_GAP",
+                "label": "Отставание от лидера класса",
+                "weight": 0.06,
+                "score": 3,
+                "contribution": 4.235294117647058,
+                "status": "ESTIMATED",
+                "data_status": "ESTIMATED",
+                "reason": "отставание от лидера класса 2.0 г.",
+                "source_url": null
+              },
+              {
+                "code": "DIFFERENTIATION",
+                "label": "Дифференциация",
+                "weight": 0.06,
+                "score": 4,
+                "contribution": 5.647058823529411,
+                "status": "ESTIMATED",
+                "data_status": "ESTIMATED",
+                "reason": "новый механизм (+2), преодоление резистентности к ARPI (+2)",
+                "source_url": "https://pubmed.ncbi.nlm.nih.gov/99999901/"
+              }
+            ]
+          },
+          {
+            "code": "IP_RF",
+            "label": "Патенты и IP в РФ/ЕАПВ",
+            "weight": 0.15,
+            "available_weight": 0.15,
+            "score": 3.733333333333334,
+            "contribution": 13.176470588235293,
+            "criteria": [
+              {
+                "code": "PATENT_WINDOW",
+                "label": "Патентное окно 5–10 лет",
+                "weight": 0.08,
+                "score": 3,
+                "contribution": 5.647058823529411,
+                "status": "ESTIMATED",
+                "data_status": "ESTIMATED",
+                "reason": "до истечения ключевого патента в РФ 12.0 г.",
+                "source_url": "https://new.fips.ru/registers-doc-view/fips_servlet?DB=RUPAT&DocNumber=2999999"
+              },
+              {
+                "code": "OWNER_TYPE",
+                "label": "Профиль правообладателя",
+                "weight": 0.04,
+                "score": 5,
+                "contribution": 4.705882352941176,
+                "status": "ESTIMATED",
+                "data_status": "ESTIMATED",
+                "reason": "китайский биотех: высокая вероятность out-licensing",
+                "source_url": "https://new.fips.ru/registers-doc-view/fips_servlet?DB=RUPAT&DocNumber=2999999"
+              },
+              {
+                "code": "UMBRELLA_RISK",
+                "label": "Риск «зонтичных» патентов",
+                "weight": 0.03,
+                "score": 4,
+                "contribution": 2.8235294117647056,
+                "status": "ESTIMATED",
+                "data_status": "ESTIMATED",
+                "reason": "2 вторичных патента (форма, полиморф)",
+                "source_url": "https://new.fips.ru/registers-doc-view/fips_servlet?DB=RUPAT&DocNumber=2999999"
+              }
+            ]
+          },
+          {
+            "code": "IZVARINO_FIT",
+            "label": "Фит с «Изварино Фарма» и экономика РФ",
+            "weight": 0.15000000000000002,
+            "available_weight": 0.1,
+            "score": 4.7,
+            "contribution": 11.058823529411764,
+            "criteria": [
+              {
+                "code": "MODALITY_FIT",
+                "label": "Совпадение с мощностями",
+                "weight": 0.07,
+                "score": 5,
+                "contribution": 8.23529411764706,
+                "status": "OBSERVED",
+                "data_status": "OBSERVED",
+                "reason": "малая молекула: заводы полного цикла, включая высокотоксичные онкосубстанции",
+                "source_url": null
+              },
+              {
+                "code": "ECONOMICS_HTA",
+                "label": "Экономика и ICER",
+                "weight": 0.05,
+                "score": null,
+                "contribution": null,
+                "status": "NOT_EXTRACTED",
+                "data_status": "MISSING",
+                "reason": "порог 3 × ВВП не задан, LTV не рассчитан (simulate — Этап 5)",
+                "source_url": null
+              },
+              {
+                "code": "FUNDING_CHANNEL",
+                "label": "Канал финансирования",
+                "weight": 0.03,
+                "score": 4,
+                "contribution": 2.8235294117647056,
+                "status": "ESTIMATED",
+                "data_status": "ESTIMATED",
+                "reason": "один федеральный канал: ОМС/КСГ лекарственной терапии ЗНО",
+                "source_url": null
+              }
+            ]
+          }
+        ],
+        "log": [
+          "Конфигурация scoring-v1-28b00368fea4; сумма весов 1.000000",
+          "EFFICACY: 4/5 × 0.1 → вклад 9.41 (OBSERVED) — rPFS HR 0.62 (верхняя граница 95% ДИ 0.88) внутри одного КИ; медиана OS не извлечена",
+          "SAFETY: 3/5 × 0.06 → вклад 4.24 (OBSERVED) — НЯ ≥3: 31% против 24% в контроле (Δ +7.0 п.п.); отмены из-за НЯ 9%; штраф 0",
+          "DESIGN: 5/5 × 0.05 → вклад 5.88 (OBSERVED) — рандомизированное (+2), активный контроль (+1), N = 600 (+1, плановое), PCWG3 (+1)",
+          "REG_MOMENTUM: 5/5 × 0.04 → вклад 4.71 (OBSERVED) — одобрение FDA 2026-11-18 (NDA999901) в окне среза",
+          "COHORT_SIZE: 4/5 × 0.1 → вклад 9.41 (ESTIMATED) — N_target ≈ 5 400 пациентов/год (пациенты, не ЗНО): мКРРПЖ после ARPI, воронка — допущение",
+          "UNMET_NEED_RF: нет балла (NOT_EXTRACTED), вес 0.1 исключён из знаменателя — ГРЛС и клинреки Минздрава/RUSSCO по этой линии не сверены",
+          "CAGR: 3/5 × 0.05 → вклад 3.53 (ESTIMATED) — CAGR когорты +3.1% в год (допущение сценария BASE)",
+          "DENSITY_5Y: 3/5 × 0.08 → вклад 5.65 (OBSERVED) — 3 прямых конкурента (ингибиторы AR) в фазах II–III в мКРРПЖ",
+          "TIME_GAP: 3/5 × 0.06 → вклад 4.24 (ESTIMATED) — отставание от лидера класса 2.0 г.",
+          "DIFFERENTIATION: 4/5 × 0.06 → вклад 5.65 (ESTIMATED) — новый механизм (+2), преодоление резистентности к ARPI (+2)",
+          "PATENT_WINDOW: 3/5 × 0.08 → вклад 5.65 (ESTIMATED) — до истечения ключевого патента в РФ 12.0 г.",
+          "OWNER_TYPE: 5/5 × 0.04 → вклад 4.71 (ESTIMATED) — китайский биотех: высокая вероятность out-licensing",
+          "UMBRELLA_RISK: 4/5 × 0.03 → вклад 2.82 (ESTIMATED) — 2 вторичных патента (форма, полиморф)",
+          "MODALITY_FIT: 5/5 × 0.07 → вклад 8.24 (OBSERVED) — малая молекула: заводы полного цикла, включая высокотоксичные онкосубстанции",
+          "ECONOMICS_HTA: нет балла (NOT_EXTRACTED), вес 0.05 исключён из знаменателя — порог 3 × ВВП не задан, LTV не рассчитан (simulate — Этап 5)",
+          "FUNDING_CHANNEL: 4/5 × 0.03 → вклад 2.82 (ESTIMATED) — один федеральный канал: ОМС/КСГ лекарственной терапии ЗНО",
+          "Пропущены: UNMET_NEED_RF (0.1), ECONOMICS_HTA (0.05); суммарный вес 0.15 → DataConfidence 85.0%",
+          "PotentialScore = 100 × 0.6540 / 0.8500 = 76.94",
+          "Стоп-факторы: итог PASS",
+          "TIER_A: PotentialScore 76.94 (A ≥ 75, B ≥ 55), DataConfidence 85.0% (A ≥ 70), стоп-факторы PASS → LICENSE: лицензирование: патент действует ещё 12.0 г., OWNER_TYPE 5/5"
+        ]
+      }
+    },
+    {
+      "canonical_molecule_id": "mol_examplecel",
+      "inn": "examplecel",
+      "modality": "CELL_THERAPY",
+      "breakdown": {
+        "scoring_version": "scoring-v1-28b00368fea4",
+        "potential_score": 63.6,
+        "data_confidence": 50.0,
+        "missing_criteria": {
+          "criteria": [
+            "COHORT_SIZE",
+            "UNMET_NEED_RF",
+            "CAGR",
+            "TIME_GAP",
+            "PATENT_WINDOW",
+            "UMBRELLA_RISK",
+            "ECONOMICS_HTA",
+            "FUNDING_CHANNEL"
+          ],
+          "total_weight": 0.5
+        },
+        "gate": {
+          "status": "WATCH",
+          "triggers": [
+            {
+              "code": "LOW_DATA_CONFIDENCE",
+              "status": "WATCH",
+              "explanation": "DataConfidence 50.0% < 70%: не хватает COHORT_SIZE (0.1), UNMET_NEED_RF (0.1), CAGR (0.05), TIME_GAP (0.06), PATENT_WINDOW (0.08), UMBRELLA_RISK (0.03), ECONOMICS_HTA (0.05), FUNDING_CHANNEL (0.03)",
+              "source_urls": []
+            }
+          ]
+        },
+        "tier": "TIER_B",
+        "decision": "WATCH",
+        "decision_reason": "TIER_B: следить за новыми данными — PotentialScore 63.60 < 75; DataConfidence 50.0% < 70%",
+        "blocks": [
+          {
+            "code": "CLINICAL_SIGNAL",
+            "label": "Клинический сигнал",
+            "weight": 0.25,
+            "available_weight": 0.25,
+            "score": 2.3600000000000003,
+            "contribution": 23.6,
+            "criteria": [
+              {
+                "code": "EFFICACY",
+                "label": "Эффективность (HR / прирост ответа)",
+                "weight": 0.1,
+                "score": 3,
+                "contribution": 12.0,
+                "status": "OBSERVED",
+                "data_status": "OBSERVED",
+                "reason": "ORR: +25 п.п. к ориентиру стандарта 3-й линии; одногрупповое — потолок 3",
+                "source_url": "https://pubmed.ncbi.nlm.nih.gov/99999902/"
+              },
+              {
+                "code": "SAFETY",
+                "label": "Безопасность (НЯ ≥3, отмены, SAE)",
+                "weight": 0.06,
+                "score": 2,
+                "contribution": 4.8,
+                "status": "OBSERVED",
+                "data_status": "OBSERVED",
+                "reason": "НЯ ≥3: 45% без контроля (в т.ч. CRS ≥3 — 12%); штраф 0",
+                "source_url": "https://pubmed.ncbi.nlm.nih.gov/99999902/"
+              },
+              {
+                "code": "DESIGN",
+                "label": "Дизайн КИ",
+                "weight": 0.05,
+                "score": 1,
+                "contribution": 2.0,
+                "status": "OBSERVED",
+                "data_status": "OBSERVED",
+                "reason": "одногрупповое, без активного контроля, N = 42, PCWG3 (+1)",
+                "source_url": "https://clinicaltrials.gov/study/NCT99990002"
+              },
+              {
+                "code": "REG_MOMENTUM",
+                "label": "Регуляторная динамика",
+                "weight": 0.04,
+                "score": 3,
+                "contribution": 4.8,
+                "status": "OBSERVED",
+                "data_status": "OBSERVED",
+                "reason": "статус Orphan Drug (FDA)",
+                "source_url": "https://clinicaltrials.gov/study/NCT99990002"
+              }
+            ]
+          },
+          {
+            "code": "COHORT_NEED_RF",
+            "label": "Когорта и потребность в РФ",
+            "weight": 0.25,
+            "available_weight": 0.0,
+            "score": null,
+            "contribution": null,
+            "criteria": [
+              {
+                "code": "COHORT_SIZE",
+                "label": "Размер целевой когорты в РФ",
+                "weight": 0.1,
+                "score": null,
+                "contribution": null,
+                "status": "NOT_EXTRACTED",
+                "data_status": "MISSING",
+                "reason": "доля PSMA+ пациентов в РФ не оценена",
+                "source_url": null
+              },
+              {
+                "code": "UNMET_NEED_RF",
+                "label": "Неудовлетворённая потребность в РФ",
+                "weight": 0.1,
+                "score": null,
+                "contribution": null,
+                "status": "NOT_EXTRACTED",
+                "data_status": "MISSING",
+                "reason": "ГРЛС и клинреки не сверены",
+                "source_url": null
+              },
+              {
+                "code": "CAGR",
+                "label": "Динамика когорты (CAGR)",
+                "weight": 0.05,
+                "score": null,
+                "contribution": null,
+                "status": "NOT_EXTRACTED",
+                "data_status": "MISSING",
+                "reason": "динамика когорты не оценена",
+                "source_url": null
+              }
+            ]
+          },
+          {
+            "code": "COMPETITIVE_WINDOW",
+            "label": "Конкурентное окно 5–10 лет",
+            "weight": 0.2,
+            "available_weight": 0.14,
+            "score": 4.0,
+            "contribution": 22.4,
+            "criteria": [
+              {
+                "code": "DENSITY_5Y",
+                "label": "Плотность конкурентов II–III фазы",
+                "weight": 0.08,
+                "score": 4,
+                "contribution": 12.8,
+                "status": "OBSERVED",
+                "data_status": "OBSERVED",
+                "reason": "1 прямой конкурент (PSMA-CAR-T) в фазе II",
+                "source_url": null
+              },
+              {
+                "code": "TIME_GAP",
+                "label": "Отставание от лидера класса",
+                "weight": 0.06,
+                "score": null,
+                "contribution": null,
+                "status": "NOT_EXTRACTED",
+                "data_status": "MISSING",
+                "reason": "лидер класса не определён",
+                "source_url": null
+              },
+              {
+                "code": "DIFFERENTIATION",
+                "label": "Дифференциация",
+                "weight": 0.06,
+                "score": 4,
+                "contribution": 9.6,
+                "status": "ESTIMATED",
+                "data_status": "ESTIMATED",
+                "reason": "новый механизм (+2), преодоление резистентности (+2)",
+                "source_url": "https://pubmed.ncbi.nlm.nih.gov/99999902/"
+              }
+            ]
+          },
+          {
+            "code": "IP_RF",
+            "label": "Патенты и IP в РФ/ЕАПВ",
+            "weight": 0.15,
+            "available_weight": 0.04,
+            "score": 4.0,
+            "contribution": 6.4,
+            "criteria": [
+              {
+                "code": "PATENT_WINDOW",
+                "label": "Патентное окно 5–10 лет",
+                "weight": 0.08,
+                "score": null,
+                "contribution": null,
+                "status": "NOT_EXTRACTED",
+                "data_status": "MISSING",
+                "reason": "патентный поиск в РФ/ЕАПВ не проводился",
+                "source_url": null
+              },
+              {
+                "code": "OWNER_TYPE",
+                "label": "Профиль правообладателя",
+                "weight": 0.04,
+                "score": 4,
+                "contribution": 6.4,
+                "status": "ESTIMATED",
+                "data_status": "ESTIMATED",
+                "reason": "независимый биотех: лицензия вероятна",
+                "source_url": null
+              },
+              {
+                "code": "UMBRELLA_RISK",
+                "label": "Риск «зонтичных» патентов",
+                "weight": 0.03,
+                "score": null,
+                "contribution": null,
+                "status": "NOT_EXTRACTED",
+                "data_status": "MISSING",
+                "reason": "патентный поиск не проводился",
+                "source_url": null
+              }
+            ]
+          },
+          {
+            "code": "IZVARINO_FIT",
+            "label": "Фит с «Изварино Фарма» и экономика РФ",
+            "weight": 0.15000000000000002,
+            "available_weight": 0.07,
+            "score": 4.0,
+            "contribution": 11.200000000000001,
+            "criteria": [
+              {
+                "code": "MODALITY_FIT",
+                "label": "Совпадение с мощностями",
+                "weight": 0.07,
+                "score": 4,
+                "contribution": 11.200000000000001,
+                "status": "OBSERVED",
+                "data_status": "OBSERVED",
+                "reason": "клеточная терапия: биотехнопарк в Сколково (строится)",
+                "source_url": null
+              },
+              {
+                "code": "ECONOMICS_HTA",
+                "label": "Экономика и ICER",
+                "weight": 0.05,
+                "score": null,
+                "contribution": null,
+                "status": "NOT_EXTRACTED",
+                "data_status": "MISSING",
+                "reason": "нет данных о цене и эффекте",
+                "source_url": null
+              },
+              {
+                "code": "FUNDING_CHANNEL",
+                "label": "Канал финансирования",
+                "weight": 0.03,
+                "score": null,
+                "contribution": null,
+                "status": "NOT_EXTRACTED",
+                "data_status": "MISSING",
+                "reason": "канал финансирования CAR-T в РФ не определён",
+                "source_url": null
+              }
+            ]
+          }
+        ],
+        "log": [
+          "Конфигурация scoring-v1-28b00368fea4; сумма весов 1.000000",
+          "EFFICACY: 3/5 × 0.1 → вклад 12.00 (OBSERVED) — ORR: +25 п.п. к ориентиру стандарта 3-й линии; одногрупповое — потолок 3",
+          "SAFETY: 2/5 × 0.06 → вклад 4.80 (OBSERVED) — НЯ ≥3: 45% без контроля (в т.ч. CRS ≥3 — 12%); штраф 0",
+          "DESIGN: 1/5 × 0.05 → вклад 2.00 (OBSERVED) — одногрупповое, без активного контроля, N = 42, PCWG3 (+1)",
+          "REG_MOMENTUM: 3/5 × 0.04 → вклад 4.80 (OBSERVED) — статус Orphan Drug (FDA)",
+          "COHORT_SIZE: нет балла (NOT_EXTRACTED), вес 0.1 исключён из знаменателя — доля PSMA+ пациентов в РФ не оценена",
+          "UNMET_NEED_RF: нет балла (NOT_EXTRACTED), вес 0.1 исключён из знаменателя — ГРЛС и клинреки не сверены",
+          "CAGR: нет балла (NOT_EXTRACTED), вес 0.05 исключён из знаменателя — динамика когорты не оценена",
+          "DENSITY_5Y: 4/5 × 0.08 → вклад 12.80 (OBSERVED) — 1 прямой конкурент (PSMA-CAR-T) в фазе II",
+          "TIME_GAP: нет балла (NOT_EXTRACTED), вес 0.06 исключён из знаменателя — лидер класса не определён",
+          "DIFFERENTIATION: 4/5 × 0.06 → вклад 9.60 (ESTIMATED) — новый механизм (+2), преодоление резистентности (+2)",
+          "PATENT_WINDOW: нет балла (NOT_EXTRACTED), вес 0.08 исключён из знаменателя — патентный поиск в РФ/ЕАПВ не проводился",
+          "OWNER_TYPE: 4/5 × 0.04 → вклад 6.40 (ESTIMATED) — независимый биотех: лицензия вероятна",
+          "UMBRELLA_RISK: нет балла (NOT_EXTRACTED), вес 0.03 исключён из знаменателя — патентный поиск не проводился",
+          "MODALITY_FIT: 4/5 × 0.07 → вклад 11.20 (OBSERVED) — клеточная терапия: биотехнопарк в Сколково (строится)",
+          "ECONOMICS_HTA: нет балла (NOT_EXTRACTED), вес 0.05 исключён из знаменателя — нет данных о цене и эффекте",
+          "FUNDING_CHANNEL: нет балла (NOT_EXTRACTED), вес 0.03 исключён из знаменателя — канал финансирования CAR-T в РФ не определён",
+          "Пропущены: COHORT_SIZE (0.1), UNMET_NEED_RF (0.1), CAGR (0.05), TIME_GAP (0.06), PATENT_WINDOW (0.08), UMBRELLA_RISK (0.03), ECONOMICS_HTA (0.05), FUNDING_CHANNEL (0.03); суммарный вес 0.50 → DataConfidence 50.0%",
+          "PotentialScore = 100 × 0.3180 / 0.5000 = 63.60",
+          "Стоп-фактор LOW_DATA_CONFIDENCE [WATCH]: DataConfidence 50.0% < 70%: не хватает COHORT_SIZE (0.1), UNMET_NEED_RF (0.1), CAGR (0.05), TIME_GAP (0.06), PATENT_WINDOW (0.08), UMBRELLA_RISK (0.03), ECONOMICS_HTA (0.05), FUNDING_CHANNEL (0.03)",
+          "Стоп-факторы: итог WATCH",
+          "TIER_B: PotentialScore 63.60 (A ≥ 75, B ≥ 55), DataConfidence 50.0% (A ≥ 70), стоп-факторы WATCH → WATCH: TIER_B: следить за новыми данными — PotentialScore 63.60 < 75; DataConfidence 50.0% < 70%"
+        ]
+      }
+    },
+    {
+      "canonical_molecule_id": "mol_failitinib",
+      "inn": "failitinib",
+      "modality": "SMALL_MOLECULE",
+      "breakdown": {
+        "scoring_version": "scoring-v1-28b00368fea4",
+        "potential_score": 50.73684210526317,
+        "data_confidence": 95.0,
+        "missing_criteria": {
+          "criteria": [
+            "ECONOMICS_HTA"
+          ],
+          "total_weight": 0.05
+        },
+        "gate": {
+          "status": "REJECT",
+          "triggers": [
+            {
+              "code": "TRIAL_STOPPED_FUTILITY",
+              "status": "REJECT",
+              "explanation": "КИ NCT99990003 прекращено из-за неэффективности («Stopped for futility at the planned interim analysis (SYNTHETIC)»)",
+              "source_urls": [
+                "https://clinicaltrials.gov/study/NCT99990003"
+              ]
+            }
+          ]
+        },
+        "tier": "TIER_C",
+        "decision": "DEPRIORITIZE",
+        "decision_reason": "TIER_C: в архив с сохранением причины — стоп-факторы REJECT: TRIAL_STOPPED_FUTILITY",
+        "blocks": [
+          {
+            "code": "CLINICAL_SIGNAL",
+            "label": "Клинический сигнал",
+            "weight": 0.25,
+            "available_weight": 0.25,
+            "score": 1.9200000000000002,
+            "contribution": 10.105263157894736,
+            "criteria": [
+              {
+                "code": "EFFICACY",
+                "label": "Эффективность (HR / прирост ответа)",
+                "weight": 0.1,
+                "score": 1,
+                "contribution": 2.1052631578947367,
+                "status": "OBSERVED",
+                "data_status": "OBSERVED",
+                "reason": "rPFS HR 1.04 (верхняя граница 95% ДИ 1.22) внутри одного КИ",
+                "source_url": "https://clinicaltrials.gov/study/NCT99990003"
+              },
+              {
+                "code": "SAFETY",
+                "label": "Безопасность (НЯ ≥3, отмены, SAE)",
+                "weight": 0.06,
+                "score": 3,
+                "contribution": 3.789473684210526,
+                "status": "OBSERVED",
+                "data_status": "OBSERVED",
+                "reason": "НЯ ≥3: 38% против 30% в контроле (Δ +8.0 п.п.); штраф 0",
+                "source_url": "https://clinicaltrials.gov/study/NCT99990003"
+              },
+              {
+                "code": "DESIGN",
+                "label": "Дизайн КИ",
+                "weight": 0.05,
+                "score": 4,
+                "contribution": 4.2105263157894735,
+                "status": "OBSERVED",
+                "data_status": "OBSERVED",
+                "reason": "рандомизированное (+2), активный контроль (+1), N = 420 (+1), критерии оценки не подтверждены",
+                "source_url": "https://clinicaltrials.gov/study/NCT99990003"
+              },
+              {
+                "code": "REG_MOMENTUM",
+                "label": "Регуляторная динамика",
+                "weight": 0.04,
+                "score": 0,
+                "contribution": 0.0,
+                "status": "OBSERVED",
+                "data_status": "OBSERVED",
+                "reason": "регуляторных событий в окне нет",
+                "source_url": null
+              }
+            ]
+          },
+          {
+            "code": "COHORT_NEED_RF",
+            "label": "Когорта и потребность в РФ",
+            "weight": 0.25,
+            "available_weight": 0.25,
+            "score": 2.8000000000000003,
+            "contribution": 14.736842105263158,
+            "criteria": [
+              {
+                "code": "COHORT_SIZE",
+                "label": "Размер целевой когорты в РФ",
+                "weight": 0.1,
+                "score": 3,
+                "contribution": 6.315789473684211,
+                "status": "ESTIMATED",
+                "data_status": "ESTIMATED",
+                "reason": "N_target ≈ 2 600 пациентов/год (пациенты, не ЗНО)",
+                "source_url": null
+              },
+              {
+                "code": "UNMET_NEED_RF",
+                "label": "Неудовлетворённая потребность в РФ",
+                "weight": 0.1,
+                "score": 3,
+                "contribution": 6.315789473684211,
+                "status": "ESTIMATED",
+                "data_status": "ESTIMATED",
+                "reason": "варианты в клинреках есть, но со значимыми ограничениями",
+                "source_url": null
+              },
+              {
+                "code": "CAGR",
+                "label": "Динамика когорты (CAGR)",
+                "weight": 0.05,
+                "score": 2,
+                "contribution": 2.1052631578947367,
+                "status": "ESTIMATED",
+                "data_status": "ESTIMATED",
+                "reason": "CAGR когорты +0.8% в год",
+                "source_url": null
+              }
+            ]
+          },
+          {
+            "code": "COMPETITIVE_WINDOW",
+            "label": "Конкурентное окно 5–10 лет",
+            "weight": 0.2,
+            "available_weight": 0.2,
+            "score": 1.6999999999999997,
+            "contribution": 7.157894736842105,
+            "criteria": [
+              {
+                "code": "DENSITY_5Y",
+                "label": "Плотность конкурентов II–III фазы",
+                "weight": 0.08,
+                "score": 2,
+                "contribution": 3.368421052631579,
+                "status": "OBSERVED",
+                "data_status": "OBSERVED",
+                "reason": "5 прямых конкурентов в фазах II–III",
+                "source_url": null
+              },
+              {
+                "code": "TIME_GAP",
+                "label": "Отставание от лидера класса",
+                "weight": 0.06,
+                "score": 1,
+                "contribution": 1.263157894736842,
+                "status": "ESTIMATED",
+                "data_status": "ESTIMATED",
+                "reason": "отставание от лидера класса 5.5 г.",
+                "source_url": null
+              },
+              {
+                "code": "DIFFERENTIATION",
+                "label": "Дифференциация",
+                "weight": 0.06,
+                "score": 2,
+                "contribution": 2.526315789473684,
+                "status": "ESTIMATED",
+                "data_status": "ESTIMATED",
+                "reason": "новый механизм (+2)",
+                "source_url": null
+              }
+            ]
+          },
+          {
+            "code": "IP_RF",
+            "label": "Патенты и IP в РФ/ЕАПВ",
+            "weight": 0.15,
+            "available_weight": 0.15,
+            "score": 2.8,
+            "contribution": 8.842105263157896,
+            "criteria": [
+              {
+                "code": "PATENT_WINDOW",
+                "label": "Патентное окно 5–10 лет",
+                "weight": 0.08,
+                "score": 4,
+                "contribution": 6.736842105263158,
+                "status": "ESTIMATED",
+                "data_status": "ESTIMATED",
+                "reason": "до истечения ключевого патента в РФ 4.0 г.",
+                "source_url": "https://new.fips.ru/registers-doc-view/fips_servlet?DB=RUPAT&DocNumber=2999993"
+              },
+              {
+                "code": "OWNER_TYPE",
+                "label": "Профиль правообладателя",
+                "weight": 0.04,
+                "score": 1,
+                "contribution": 0.8421052631578948,
+                "status": "ESTIMATED",
+                "data_status": "ESTIMATED",
+                "reason": "Big Pharma: ставка на дженерик после обрыва",
+                "source_url": "https://new.fips.ru/registers-doc-view/fips_servlet?DB=RUPAT&DocNumber=2999993"
+              },
+              {
+                "code": "UMBRELLA_RISK",
+                "label": "Риск «зонтичных» патентов",
+                "weight": 0.03,
+                "score": 2,
+                "contribution": 1.263157894736842,
+                "status": "ESTIMATED",
+                "data_status": "ESTIMATED",
+                "reason": "8 вторичных патентов (формы, полиморфы, применение)",
+                "source_url": "https://new.fips.ru/registers-doc-view/fips_servlet?DB=RUPAT&DocNumber=2999993"
+              }
+            ]
+          },
+          {
+            "code": "IZVARINO_FIT",
+            "label": "Фит с «Изварино Фарма» и экономика РФ",
+            "weight": 0.15000000000000002,
+            "available_weight": 0.1,
+            "score": 4.7,
+            "contribution": 9.894736842105264,
+            "criteria": [
+              {
+                "code": "MODALITY_FIT",
+                "label": "Совпадение с мощностями",
+                "weight": 0.07,
+                "score": 5,
+                "contribution": 7.3684210526315805,
+                "status": "OBSERVED",
+                "data_status": "OBSERVED",
+                "reason": "малая молекула: заводы полного цикла",
+                "source_url": null
+              },
+              {
+                "code": "ECONOMICS_HTA",
+                "label": "Экономика и ICER",
+                "weight": 0.05,
+                "score": null,
+                "contribution": null,
+                "status": "NOT_EXTRACTED",
+                "data_status": "MISSING",
+                "reason": "порог 3 × ВВП не задан",
+                "source_url": null
+              },
+              {
+                "code": "FUNDING_CHANNEL",
+                "label": "Канал финансирования",
+                "weight": 0.03,
+                "score": 4,
+                "contribution": 2.526315789473684,
+                "status": "ESTIMATED",
+                "data_status": "ESTIMATED",
+                "reason": "один федеральный канал: ОМС/КСГ",
+                "source_url": null
+              }
+            ]
+          }
+        ],
+        "log": [
+          "Конфигурация scoring-v1-28b00368fea4; сумма весов 1.000000",
+          "EFFICACY: 1/5 × 0.1 → вклад 2.11 (OBSERVED) — rPFS HR 1.04 (верхняя граница 95% ДИ 1.22) внутри одного КИ",
+          "SAFETY: 3/5 × 0.06 → вклад 3.79 (OBSERVED) — НЯ ≥3: 38% против 30% в контроле (Δ +8.0 п.п.); штраф 0",
+          "DESIGN: 4/5 × 0.05 → вклад 4.21 (OBSERVED) — рандомизированное (+2), активный контроль (+1), N = 420 (+1), критерии оценки не подтверждены",
+          "REG_MOMENTUM: 0/5 × 0.04 → вклад 0.00 (OBSERVED) — регуляторных событий в окне нет",
+          "COHORT_SIZE: 3/5 × 0.1 → вклад 6.32 (ESTIMATED) — N_target ≈ 2 600 пациентов/год (пациенты, не ЗНО)",
+          "UNMET_NEED_RF: 3/5 × 0.1 → вклад 6.32 (ESTIMATED) — варианты в клинреках есть, но со значимыми ограничениями",
+          "CAGR: 2/5 × 0.05 → вклад 2.11 (ESTIMATED) — CAGR когорты +0.8% в год",
+          "DENSITY_5Y: 2/5 × 0.08 → вклад 3.37 (OBSERVED) — 5 прямых конкурентов в фазах II–III",
+          "TIME_GAP: 1/5 × 0.06 → вклад 1.26 (ESTIMATED) — отставание от лидера класса 5.5 г.",
+          "DIFFERENTIATION: 2/5 × 0.06 → вклад 2.53 (ESTIMATED) — новый механизм (+2)",
+          "PATENT_WINDOW: 4/5 × 0.08 → вклад 6.74 (ESTIMATED) — до истечения ключевого патента в РФ 4.0 г.",
+          "OWNER_TYPE: 1/5 × 0.04 → вклад 0.84 (ESTIMATED) — Big Pharma: ставка на дженерик после обрыва",
+          "UMBRELLA_RISK: 2/5 × 0.03 → вклад 1.26 (ESTIMATED) — 8 вторичных патентов (формы, полиморфы, применение)",
+          "MODALITY_FIT: 5/5 × 0.07 → вклад 7.37 (OBSERVED) — малая молекула: заводы полного цикла",
+          "ECONOMICS_HTA: нет балла (NOT_EXTRACTED), вес 0.05 исключён из знаменателя — порог 3 × ВВП не задан",
+          "FUNDING_CHANNEL: 4/5 × 0.03 → вклад 2.53 (ESTIMATED) — один федеральный канал: ОМС/КСГ",
+          "Пропущены: ECONOMICS_HTA (0.05); суммарный вес 0.05 → DataConfidence 95.0%",
+          "PotentialScore = 100 × 0.4820 / 0.9500 = 50.74",
+          "Стоп-фактор TRIAL_STOPPED_FUTILITY [REJECT]: КИ NCT99990003 прекращено из-за неэффективности («Stopped for futility at the planned interim analysis (SYNTHETIC)»)",
+          "Стоп-факторы: итог REJECT",
+          "TIER_C: PotentialScore 50.74 (A ≥ 75, B ≥ 55), DataConfidence 95.0% (A ≥ 70), стоп-факторы REJECT → DEPRIORITIZE: TIER_C: в архив с сохранением причины — стоп-факторы REJECT: TRIAL_STOPPED_FUTILITY"
+        ]
+      }
+    }
+  ],
+  "warnings": [
+    "СИНТЕТИЧЕСКИЙ ПРИМЕР контракта: молекулы, патенты и числа вымышлены"
+  ]
+}

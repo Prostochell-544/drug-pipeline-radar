@@ -19,7 +19,7 @@
 | `radar-ui/app.py` | stdlib-сервер: `/api/stats`, `/api/nodes`, `/api/node/<id>` |
 | `radar-ui/build_pathway.py` → `pathway_interactive.html` | кликабельная схема маршрута РПЖ, тянет данные узла из `/api/node/<id>` |
 | `contracts/fixtures/*` | синтетические примеры всех JSON-документов |
-| `radar-core` | `migrate`, `validate`, `stats`, `schema` работают; `process` / `release` / `simulate` принимают итоговые флаги, но пока возвращают **exit 2** |
+| `radar-core` | `migrate`, `validate`, `stats`, `schema`, `score` работают; `process` / `release` / `simulate` принимают итоговые флаги, но пока возвращают **exit 2** |
 
 ## 2. Граница с ядром
 
@@ -47,12 +47,50 @@ Python **не пишет** канонические таблицы (`molecules`,
 | `radar-core --db <путь> release --from YYYY-MM-DD --to YYYY-MM-DD --top 5 --json` | `ReleaseReport` | UI: взять `contracts/fixtures/release_report.json` с плашкой «ДЕМО-ДАННЫЕ» |
 | `radar-core --db <путь> simulate --scenario BASE --price … --share … --launch-year … --json` | `SimulateReport` | UI: `contracts/fixtures/simulate_report.json` с плашкой «ДЕМО-ДАННЫЕ» |
 | `radar-core --db <путь> validate --json` | отчёт проверок | — |
+| `radar-core [--config <toml>] score --input <файл> --json` | `ScoreReport` (оценка по готовым баллам, без БД) | — |
 
 Путь к бинарнику — `RADAR_CORE_BIN` (по умолчанию `radar-core/target/release/radar-core[.exe]`,
 затем `…/debug/…`). Коды возврата: 0 — успех, 1 — ошибка, 2 — не реализовано.
 Совет: одна обёртка `radar-ingest/core_client.py` с функциями `release()`,
 `simulate()`, `process()`, которая проверяет ответ по JSON Schema и умеет
 режим фикстур.
+
+### Оценка кандидатов в ответе `release`
+
+Методика — [docs/methodology/scoring.md](../methodology/scoring.md). Прежние поля
+кандидата (`score`, `decision`, `score_components`) не изменились по смыслу и
+формату, версия контракта осталась 1. Что добавилось:
+
+* `score_components` — теперь пять блоков: `CLINICAL_SIGNAL`, `COHORT_NEED_RF`,
+  `COMPETITIVE_WINDOW`, `IP_RF`, `IZVARINO_FIT`. Сумма `contribution` по-прежнему
+  равна `score`.
+* Необязательное поле `score_breakdown`:
+  * `potential_score` — балл 0–100, может быть `null`;
+  * `data_confidence` — полнота данных, %;
+  * `missing_criteria` — какие критерии пропущены и их суммарный вес;
+  * `gate` — стоп-факторы: `status` равен `PASS`, `WATCH` или `REJECT`, в `triggers`
+    у каждого сработавшего фактора есть код, объяснение и ссылки;
+  * `tier` — `TIER_A`, `TIER_B` или `TIER_C`;
+  * `decision` и `decision_reason` — рекомендация и её объяснение;
+  * `blocks[].criteria[]` — 16 подкритериев: балл 0–5 или `null`, вклад, статус
+    `OBSERVED`/`ESTIMATED`/`MISSING`, причина, ссылка;
+  * `log` — расчёт по шагам, текстом.
+* Порядок кандидатов: по `tier` (A → C), внутри — по убыванию `score`.
+* Код должен работать и без `score_breakdown`: в старых ответах поля нет.
+
+Рекомендации `decision` по рангам:
+
+| Ранг | Значение | Смысл |
+|---|---|---|
+| `TIER_A` | `DEVELOP` | собственная разработка |
+| `TIER_A` | `LICENSE` | лицензирование |
+| `TIER_A` | `MANUFACTURE` | контрактное производство |
+| `TIER_B` | `WATCH` | следить за новыми данными |
+| `TIER_C` | `DEPRIORITIZE` | в архив |
+
+В фикстуре [release_report.json](../../contracts/fixtures/release_report.json) три
+синтетических кандидата, по одному на каждый ранг. У `examplecel` `DataConfidence`
+50%, у него явно помечены пропуски и сработал стоп-фактор `LOW_DATA_CONFIDENCE`.
 
 ## 3. Задачи
 
@@ -172,11 +210,17 @@ radar-ingest run-weekly --days 30 [--no-llm] [--offline] [--sources ctgov,openfd
 **T10. `radar-ui`**
 * Стек на выбор (Streamlit или FastAPI + шаблоны), но **полностью офлайн**:
   никаких CDN, шрифтов и скриптов из интернета; БД открывается только на чтение.
-* Экраны: выбор среза/окна → топ кандидатов (`ReleaseReport`) с разложением балла
-  по `score_components` → карточка досье (КИ, события с тремя датами и ссылками,
-  контекст РФ, `comparability_note`) → ползунки цены/доли/года запуска
-  (`simulate`, ответ < 1 с) → схема маршрута РПЖ (уже есть) с кандидатами на узлах.
-* Отображение: `NOT_EXTRACTED` — «не извлечено», `contribution = null` — «нет данных»,
+* Экраны:
+  1. выбор среза или окна;
+  2. топ кандидатов (`ReleaseReport`): ранг, `score` рядом с `data_confidence`,
+     статус стоп-факторов, разложение по пяти блокам;
+  3. карточка досье: 16 подкритериев с причинами и ссылками, пропущенные критерии,
+     стоп-факторы с источниками, `decision_reason`, КИ, события с тремя датами и
+     ссылками, контекст РФ, `comparability_note`;
+  4. ползунки цены, доли и года запуска (`simulate`, ответ < 1 с);
+  5. схема маршрута РПЖ (уже есть) с кандидатами на узлах.
+* Отображение: `NOT_EXTRACTED` — «не извлечено», `contribution = null` и балл
+  подкритерия `null` — «нет данных» (не 0, не пустая полоска),
   `ESTIMATED` визуально отличается от `OBSERVED`; медианы разных КИ не
   сортируются в одну шкалу; источники — кликабельные ссылки.
 * Пока `release`/`simulate` отдают exit 2 — фикстуры и плашка «ДЕМО-ДАННЫЕ».

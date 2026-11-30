@@ -1,8 +1,9 @@
-//! CLI `radar-core`: process | release | simulate | validate (+ служебные migrate, stats).
+//! CLI `radar-core`: process | release | simulate | validate | score (+ служебные migrate, stats, schema).
 
 use clap::{Parser, Subcommand};
 use radar_core::db::{Db, MigrationOutcome, Severity};
 use radar_core::contract;
+use radar_core::scoring::{self, ScoringBatch, ScoringConfig};
 use std::path::PathBuf;
 use std::process::ExitCode;
 
@@ -12,6 +13,9 @@ struct Cli {
     /// Путь к SQLite-БД
     #[arg(long, global = true, env = "RADAR_DB_PATH", default_value = "data/radar.db")]
     db: PathBuf,
+    /// Файл конфигурации (TOML, секции [scoring.*] и [scope]); без него — значения по умолчанию
+    #[arg(long, global = true, env = "RADAR_CONFIG")]
+    config: Option<PathBuf>,
     #[command(subcommand)]
     command: Command,
 }
@@ -35,6 +39,14 @@ enum Command {
     Schema {
         #[arg(long, default_value = "contracts/schema")]
         out: PathBuf,
+    },
+    /// Оценить кандидатов из JSON-файла (ScoringBatch); --json выдаёт ScoreReport
+    Score {
+        /// Входной файл, например contracts/fixtures/scoring_input.json
+        #[arg(long)]
+        input: PathBuf,
+        #[arg(long)]
+        json: bool,
     },
     /// Обработать буфер staged_records: дедупликация, канонические записи, события (Этап 4)
     Process {
@@ -146,6 +158,32 @@ fn run(cli: Cli) -> Result<ExitCode, Box<dyn std::error::Error>> {
                 let path = out.join(name);
                 std::fs::write(&path, text)?;
                 println!("записано: {}", path.display());
+            }
+            Ok(ExitCode::SUCCESS)
+        }
+        Command::Score { input, json } => {
+            let cfg = match &cli.config {
+                Some(path) => ScoringConfig::load(path)?,
+                None => ScoringConfig::default(),
+            };
+            let text = std::fs::read_to_string(&input).map_err(|e| format!("{}: {e}", input.display()))?;
+            let batch: ScoringBatch = serde_json::from_str(&text).map_err(|e| format!("{}: {e}", input.display()))?;
+            let report = scoring::score_batch(&cfg, &batch)?;
+            if json {
+                println!("{}", serde_json::to_string_pretty(&report)?);
+            } else {
+                println!("Оценка {} ({})", input.display(), report.scoring_version);
+                for (i, r) in report.results.iter().enumerate() {
+                    let b = &r.breakdown;
+                    let score = b.potential_score.map_or("нет данных".to_string(), |p| format!("{p:.1}"));
+                    println!(
+                        "{}. {} [{}]: PotentialScore {score}, DataConfidence {:.0}%, стоп-факторы {}, {} → {}",
+                        i + 1, r.inn, r.modality, b.data_confidence, b.gate.status, b.tier, b.decision
+                    );
+                    for line in &b.log {
+                        println!("     {line}");
+                    }
+                }
             }
             Ok(ExitCode::SUCCESS)
         }
