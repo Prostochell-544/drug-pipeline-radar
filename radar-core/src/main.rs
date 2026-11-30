@@ -2,6 +2,7 @@
 
 use clap::{Parser, Subcommand};
 use radar_core::db::{Db, MigrationOutcome, Severity};
+use radar_core::contract;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
@@ -30,26 +31,62 @@ enum Command {
         #[arg(long)]
         json: bool,
     },
-    /// Дедупликация и скоринг нового среза (Этап 4)
+    /// Записать JSON Schema контрактов обмена (для Python) в каталог
+    Schema {
+        #[arg(long, default_value = "contracts/schema")]
+        out: PathBuf,
+    },
+    /// Обработать буфер staged_records: дедупликация, канонические записи, события (Этап 4)
     Process {
-        #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
-        args: Vec<String>,
+        /// Обработать только этот срез; по умолчанию — все PENDING
+        #[arg(long)]
+        snapshot: Option<String>,
+        /// Отчёт в JSON
+        #[arg(long)]
+        json: bool,
     },
-    /// Выпуск топ-кандидатов за период (Этап 4)
+    /// Выпуск топ-кандидатов за период; --json выдаёт ReleaseReport (Этап 4)
     Release {
-        #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
-        args: Vec<String>,
+        /// Начало окна, YYYY-MM-DD
+        #[arg(long)]
+        from: String,
+        /// Конец окна, YYYY-MM-DD
+        #[arg(long)]
+        to: String,
+        /// Сколько кандидатов вывести
+        #[arg(long, default_value_t = 5)]
+        top: u32,
+        #[arg(long)]
+        json: bool,
     },
-    /// Пересчёт фармакоэкономики (Этап 5)
+    /// Пересчёт фармакоэкономики; --json выдаёт SimulateReport (Этап 5)
     Simulate {
-        #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
-        args: Vec<String>,
+        /// scenario_id из таблицы assumptions
+        #[arg(long, default_value = "BASE")]
+        scenario: String,
+        /// Цена за цикл для плательщика, ₽ (переопределяет допущение)
+        #[arg(long)]
+        price: Option<f64>,
+        /// Доля назначений 0–1 (переопределяет допущение)
+        #[arg(long)]
+        share: Option<f64>,
+        /// Год запуска (переопределяет допущение)
+        #[arg(long)]
+        launch_year: Option<i32>,
+        /// Горизонт расчёта, лет
+        #[arg(long, default_value_t = 10)]
+        horizon: u32,
+        #[arg(long)]
+        json: bool,
     },
 }
 
+/// Код возврата «команда ещё не реализована»: radar-ui в этом случае берёт фикстуру из contracts/fixtures.
+const EXIT_NOT_IMPLEMENTED: u8 = 2;
+
 fn not_yet(name: &str, stage: u8) -> ExitCode {
     eprintln!("radar-core {name}: команда будет реализована на Этапе {stage}");
-    ExitCode::from(2)
+    ExitCode::from(EXIT_NOT_IMPLEMENTED)
 }
 
 fn run(cli: Cli) -> Result<ExitCode, Box<dyn std::error::Error>> {
@@ -57,7 +94,7 @@ fn run(cli: Cli) -> Result<ExitCode, Box<dyn std::error::Error>> {
         Command::Migrate => {
             let mut db = Db::open(&cli.db)?;
             match db.migrate()? {
-                MigrationOutcome::Applied => println!("миграция 001 применена: {}", cli.db.display()),
+                MigrationOutcome::Applied(v) => println!("применены миграции {v:?}: {}", cli.db.display()),
                 MigrationOutcome::AlreadyApplied => println!("схема актуальна: {}", cli.db.display()),
             }
             Ok(ExitCode::SUCCESS)
@@ -100,6 +137,15 @@ fn run(cli: Cli) -> Result<ExitCode, Box<dyn std::error::Error>> {
                 for (t, n) in counts {
                     println!("{t:<28} {n:>6}");
                 }
+            }
+            Ok(ExitCode::SUCCESS)
+        }
+        Command::Schema { out } => {
+            std::fs::create_dir_all(&out)?;
+            for (name, text) in contract::json_schemas() {
+                let path = out.join(name);
+                std::fs::write(&path, text)?;
+                println!("записано: {}", path.display());
             }
             Ok(ExitCode::SUCCESS)
         }

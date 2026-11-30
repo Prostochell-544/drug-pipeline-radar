@@ -1,0 +1,24 @@
+# Единые переводы строк на всех машинах (Windows/macOS/Linux).
+# Критично для migrations/*.sql: SHA-256 миграции хранится в БД и вшит в radar-core,
+# CRLF у одного из участников сломает проверку схемы.
+* text=auto eol=lf
+
+*.sql  text eol=lf
+*.rs   text eol=lf
+*.py   text eol=lf
+*.json text eol=lf
+*.toml text eol=lf
+*.md   text eol=lf
+
+# Эталонные входные файлы и исходники кейса — побайтно, как получены (SHA-256 в docs/spec/README.md)
+data/reference/** -text
+docs/spec/**      -text
+docs/spec/README.md text eol=lf
+
+# Бинарные форматы
+*.xlsx binary
+*.docx binary
+*.pdf  binary
+*.png  binary
+*.jpg  binary
+*.db   binary

@@ -1,0 +1,45 @@
+{
+  "contract_version": 1,
+  "scenario_id": "BASE",
+  "cohort_name": "СИНТЕТИЧЕСКИЙ ПРИМЕР: мКРРПЖ после АРПИ",
+  "inputs": {
+    "price_rub": 100000.0,
+    "net_price_rub": 70000.0,
+    "share": 0.5,
+    "launch_year": 2029,
+    "horizon_years": 2,
+    "assumptions_source": "contracts/fixtures (синтетика)"
+  },
+  "funnel": [
+    { "step": "BASE_PATIENTS", "rate": null, "patients": 1000.0, "unit": "PATIENTS", "data_kind": "ESTIMATED" },
+    { "step": "TESTED", "rate": 0.8, "patients": 800.0, "unit": "PATIENTS", "data_kind": "ESTIMATED" },
+    { "step": "MUTATION_POSITIVE", "rate": 0.25, "patients": 200.0, "unit": "PATIENTS", "data_kind": "ESTIMATED" },
+    { "step": "ELIGIBLE", "rate": 0.6, "patients": 120.0, "unit": "PATIENTS", "data_kind": "ESTIMATED" },
+    { "step": "STARTED", "rate": 0.5, "patients": 60.0, "unit": "PATIENTS", "data_kind": "ESTIMATED" }
+  ],
+  "years": [
+    { "year": 2029, "starts": 30.0, "patient_months": 105.0, "payer_budget_rub": 10500000.0, "company_revenue_rub": 7350000.0 },
+    { "year": 2030, "starts": 60.0, "patient_months": 480.0, "payer_budget_rub": 48000000.0, "company_revenue_rub": 33600000.0 }
+  ],
+  "totals": { "payer_budget_rub": 58500000.0, "company_revenue_rub": 40950000.0, "company_ltv_rub": 40950000.0 },
+  "cagr": 1.0,
+  "pharmacoeconomics": {
+    "cost_new_rub": 1200000.0,
+    "cost_cmp_rub": 600000.0,
+    "effect_new": 1.9,
+    "effect_cmp": 1.5,
+    "effect_unit": "LYG",
+    "cer": 631578.95,
+    "icer": 1500000.0,
+    "icer_status": "COMPUTED",
+    "threshold_rub": 4000000.0,
+    "below_threshold": true
+  },
+  "decision": "LICENSE",
+  "sensitivity": [
+    { "parameter": "PRICE_RUB", "current": 100000.0, "threshold": 185000.0, "decision_below": "LICENSE", "decision_above": "WAIT", "note": null },
+    { "parameter": "SHARE", "current": 0.5, "threshold": 0.18, "decision_below": "WAIT", "decision_above": "LICENSE", "note": null },
+    { "parameter": "LAUNCH_YEAR", "current": 2029.0, "threshold": 2032.0, "decision_below": "LICENSE", "decision_above": "WAIT", "note": "позже 2032 окно эксклюзивности закрывается" }
+  ],
+  "warnings": ["СИНТЕТИЧЕСКИЙ ПРИМЕР контракта: числа вымышлены и не сверяются с pharmacoec.rs"]
+}

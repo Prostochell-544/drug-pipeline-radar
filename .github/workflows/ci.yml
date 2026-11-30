@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Rust + Python + контракты
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: radar-ingest/requirements-dev.txt
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: radar-core
+
+      - name: Зависимости Python
+        run: pip install -r radar-ingest/requirements-dev.txt
+
+      - name: Эталонная БД из data/reference
+        run: python radar-ingest/seed_prostate.py --reset --quiet
+
+      - name: Сборка и clippy
+        run: |
+          cargo build --manifest-path radar-core/Cargo.toml
+          cargo clippy --manifest-path radar-core/Cargo.toml --all-targets -- -D warnings
+
+      - name: cargo test (контракт, схемы, фикстуры, эталонная БД)
+        run: cargo test --manifest-path radar-core/Cargo.toml
+
+      - name: radar-core validate
+        run: cargo run -q --manifest-path radar-core/Cargo.toml -- --db data/radar.db validate
+
+      - name: Python unittest (seed, radar_db, фикстуры ↔ JSON Schema ↔ radar-core)
+        run: python -m unittest discover -s radar-ingest/tests -v

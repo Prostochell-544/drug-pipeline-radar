@@ -1,0 +1,378 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SimulateReport",
+  "type": "object",
+  "properties": {
+    "cagr": {
+      "description": "CAGR стартов терапии; null при N_start = 0 или горизонте < 1 года.",
+      "type": [
+        "number",
+        "null"
+      ],
+      "format": "double"
+    },
+    "cohort_name": {
+      "type": "string"
+    },
+    "contract_version": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "decision": {
+      "$ref": "#/$defs/DecisionType"
+    },
+    "funnel": {
+      "description": "Воронка когорты: base → tested → mutation → eligible → started.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/FunnelStep"
+      }
+    },
+    "inputs": {
+      "$ref": "#/$defs/SimulateInputs"
+    },
+    "pharmacoeconomics": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PeResult"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "scenario_id": {
+      "type": "string"
+    },
+    "sensitivity": {
+      "description": "Пороговые значения параметров, при которых меняется рекомендация.",
+      "type": "array",
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/SensitivityRow"
+      }
+    },
+    "totals": {
+      "$ref": "#/$defs/Totals"
+    },
+    "warnings": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "string"
+      }
+    },
+    "years": {
+      "description": "Помесячные когорты, агрегированные по календарным годам.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/YearRow"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "scenario_id",
+    "cohort_name",
+    "inputs",
+    "funnel",
+    "years",
+    "totals",
+    "decision"
+  ],
+  "$defs": {
+    "CountUnit": {
+      "type": "string",
+      "enum": [
+        "PATIENTS",
+        "TUMORS",
+        "PERCENT",
+        "PERCENT_OF_TUMORS",
+        "PER_100K_POPULATION"
+      ]
+    },
+    "DataKind": {
+      "type": "string",
+      "enum": [
+        "OBSERVED",
+        "ESTIMATED"
+      ]
+    },
+    "DecisionType": {
+      "type": "string",
+      "enum": [
+        "DEVELOP",
+        "LICENSE",
+        "MANUFACTURE",
+        "WAIT",
+        "WATCH",
+        "DEPRIORITIZE"
+      ]
+    },
+    "FunnelStep": {
+      "type": "object",
+      "properties": {
+        "data_kind": {
+          "$ref": "#/$defs/DataKind"
+        },
+        "patients": {
+          "type": "number",
+          "format": "double"
+        },
+        "rate": {
+          "description": "Доля перехода с предыдущего шага; null для BASE_PATIENTS.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "step": {
+          "description": "BASE_PATIENTS | TESTED | MUTATION_POSITIVE | ELIGIBLE | STARTED",
+          "type": "string"
+        },
+        "unit": {
+          "description": "Пациенты, не ЗНО: единица всегда PATIENTS.",
+          "$ref": "#/$defs/CountUnit"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "step",
+        "patients",
+        "unit",
+        "data_kind"
+      ]
+    },
+    "IcerStatus": {
+      "type": "string",
+      "enum": [
+        "COMPUTED",
+        "EFFECT_DIFF_ZERO",
+        "DOMINANT",
+        "DOMINATED",
+        "NOT_EXTRACTED"
+      ]
+    },
+    "PeResult": {
+      "type": "object",
+      "properties": {
+        "below_threshold": {
+          "description": "null, если ICER не вычислен.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "cer": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "cost_cmp_rub": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "cost_new_rub": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "effect_cmp": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "effect_new": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "effect_unit": {
+          "description": "Единица эффекта (например 'LYG' — сохранённые годы жизни).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "icer": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "icer_status": {
+          "$ref": "#/$defs/IcerStatus"
+        },
+        "threshold_rub": {
+          "description": "Порог готовности платить, ₽ (сценарно 3 × ВВП на душу).",
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "icer_status",
+        "threshold_rub"
+      ]
+    },
+    "SensitivityRow": {
+      "type": "object",
+      "properties": {
+        "current": {
+          "type": "number",
+          "format": "double"
+        },
+        "decision_above": {
+          "$ref": "#/$defs/DecisionType"
+        },
+        "decision_below": {
+          "$ref": "#/$defs/DecisionType"
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "parameter": {
+          "description": "PRICE_RUB | SHARE | LAUNCH_YEAR",
+          "type": "string"
+        },
+        "threshold": {
+          "description": "Значение, при котором меняется рекомендация; null — в диапазоне не меняется.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "parameter",
+        "current",
+        "decision_below",
+        "decision_above"
+      ]
+    },
+    "SimulateInputs": {
+      "type": "object",
+      "properties": {
+        "assumptions_source": {
+          "description": "Откуда взяты допущения (assumptions.scenario_id / файл Excel).",
+          "type": "string"
+        },
+        "horizon_years": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "launch_year": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "net_price_rub": {
+          "description": "Чистая цена компании за цикл, ₽; null — равна price_rub.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "price_rub": {
+          "description": "Цена для плательщика за цикл, ₽.",
+          "type": "number",
+          "format": "double"
+        },
+        "share": {
+          "description": "Доля назначений (рыночная доля), 0–1.",
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "price_rub",
+        "share",
+        "launch_year",
+        "horizon_years",
+        "assumptions_source"
+      ]
+    },
+    "Totals": {
+      "type": "object",
+      "properties": {
+        "company_ltv_rub": {
+          "type": "number",
+          "format": "double"
+        },
+        "company_revenue_rub": {
+          "type": "number",
+          "format": "double"
+        },
+        "payer_budget_rub": {
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "payer_budget_rub",
+        "company_revenue_rub",
+        "company_ltv_rub"
+      ]
+    },
+    "YearRow": {
+      "type": "object",
+      "properties": {
+        "company_revenue_rub": {
+          "description": "Выручка «Изварино Фарма», ₽ (контур 2; не складывается с бюджетом).",
+          "type": "number",
+          "format": "double"
+        },
+        "patient_months": {
+          "description": "Пациенто-месяцы (циклы) с учётом удержания и обрезки по концу года.",
+          "type": "number",
+          "format": "double"
+        },
+        "payer_budget_rub": {
+          "description": "Бюджет плательщика РФ, ₽ (контур 1).",
+          "type": "number",
+          "format": "double"
+        },
+        "starts": {
+          "description": "Новые старты терапии за год.",
+          "type": "number",
+          "format": "double"
+        },
+        "year": {
+          "type": "integer",
+          "format": "int32"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "year",
+        "starts",
+        "patient_months",
+        "payer_budget_rub",
+        "company_revenue_rub"
+      ]
+    }
+  }
+}

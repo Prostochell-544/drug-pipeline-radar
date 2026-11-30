@@ -14,14 +14,18 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8"]
+dev = [
+    "jsonschema>=4.21",  # проверка фикстур contracts/ по JSON Schema
+    "pytest>=8",
+]
 
 [project.scripts]
 radar-ingest = "cli:main"
 
 [tool.setuptools]
-py-modules = ["cli", "seed_prostate", "excel_io", "hooks", "llm_extractor"]
+py-modules = ["cli", "radar_db", "seed_prostate", "excel_io", "hooks", "llm_extractor"]
 packages = ["adapters"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+

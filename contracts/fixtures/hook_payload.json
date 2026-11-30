@@ -1,0 +1,33 @@
+{
+  "contract_version": 1,
+  "event": "weekly_run_completed",
+  "snapshot_id": "weekly-2026-11-30",
+  "generated_at": "2026-11-30T07:31:00Z",
+  "window": { "from": "2026-10-31", "to": "2026-11-30" },
+  "run_status": "PARTIAL",
+  "llm_mode": "off",
+  "sources": [
+    { "source": "ctgov", "status": "OK", "n_records": 42, "error": null },
+    { "source": "openfda", "status": "OK", "n_records": 3, "error": null },
+    { "source": "jrct", "status": "EMPTY", "n_records": 0, "error": null },
+    { "source": "chictr", "status": "BLOCKED", "n_records": null, "error": "страница поиска требует CAPTCHA; обход не выполняется" }
+  ],
+  "new_candidates": [
+    { "canonical_molecule_id": "mol_examplecel", "inn": "examplecel", "score": 48.0, "decision": "WATCH", "top_reason": "Данные фазы I, ORR без контроля" }
+  ],
+  "priority_changes": [
+    {
+      "canonical_molecule_id": "mol_demoxutamide",
+      "inn": "demoxutamide",
+      "score_prev": 52.0,
+      "score": 61.5,
+      "reasons": ["Старт набора в фазу III в целевой когорте мКРРПЖ"],
+      "source_urls": ["https://clinicaltrials.gov/study/NCT99990001"]
+    }
+  ],
+  "artifacts": [
+    { "kind": "xlsx", "path": "data/exports/radar-2026-11-30.xlsx" },
+    { "kind": "md", "path": "data/exports/radar-2026-11-30.md" }
+  ],
+  "warnings": ["СИНТЕТИЧЕСКИЙ ПРИМЕР контракта"]
+}

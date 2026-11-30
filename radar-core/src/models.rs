@@ -80,6 +80,15 @@ macro_rules! string_enum {
             }
         }
 
+        impl ::schemars::JsonSchema for $name {
+            fn schema_name() -> ::std::borrow::Cow<'static, str> {
+                stringify!($name).into()
+            }
+            fn json_schema(_: &mut ::schemars::SchemaGenerator) -> ::schemars::Schema {
+                ::schemars::json_schema!({ "type": "string", "enum": [ $( $s ),+ ] })
+            }
+        }
+
         impl<'de> ::serde::Deserialize<'de> for $name {
             fn deserialize<D: ::serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
                 let s = <String as ::serde::Deserialize>::deserialize(d)?;
@@ -405,6 +414,19 @@ impl fmt::Display for PartialDate {
     }
 }
 
+impl schemars::JsonSchema for PartialDate {
+    fn schema_name() -> std::borrow::Cow<'static, str> {
+        "PartialDate".into()
+    }
+    fn json_schema(_: &mut schemars::SchemaGenerator) -> schemars::Schema {
+        schemars::json_schema!({
+            "type": "string",
+            "description": "ISO-8601 с явной точностью: YYYY, YYYY-MM или YYYY-MM-DD (не достраивается до 1 января)",
+            "pattern": "^[0-9]{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12][0-9]|3[01]))?)?$"
+        })
+    }
+}
+
 impl Serialize for PartialDate {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         s.serialize_str(&self.to_string())
@@ -524,15 +546,21 @@ pub enum ContractError {
 }
 
 /// Контракт извлечённой метрики (единый для SQLite и Rust).
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct EndpointValue {
+    /// Статус метрики; при NOT_EXTRACTED / NOT_APPLICABLE чисел нет (null, не 0).
     pub status: EndpointStatus,
+    /// Основная оценка; для PFS/OS — отношение рисков (HR).
     pub value: Option<f64>,
+    /// Единица `value` ('HR', '%', …); обязательна, если `value` задано.
     pub unit: Option<String>,
     pub ci_low: Option<f64>,
     pub ci_high: Option<f64>,
+    /// Знаменатель именно этой метрики (не общий N включённых).
     pub denominator: Option<u32>,
+    /// Прямая ссылка на первоисточник значения.
     pub source_url: String,
+    /// Дословная цитата источника; для значений от LLM обязательна.
     pub quote: Option<String>,
 }
 
@@ -594,7 +622,7 @@ impl EndpointValue {
 
 /// Конечная точка исследования: контракт [`EndpointValue`] + медианы по группам.
 /// Для PFS/OS `value` — отношение рисков (HR), медианы — в `median_*`.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct TrialEndpoint {
     pub endpoint_code: EndpointCode,
     pub progression_kind: Option<ProgressionKind>,

@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "HookPayload",
+  "description": "JSON-сводка еженедельного запуска для WebhookHook (Telegram/Mattermost/Teams/Bitrix24/n8n). Собирается в radar-ingest из ReleaseReport и журнала source_fetches. Схема пишется вручную (Python-only), версия — contract_version.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contract_version", "event", "snapshot_id", "window", "run_status", "sources", "new_candidates", "priority_changes", "artifacts"],
+  "properties": {
+    "contract_version": { "const": 1 },
+    "event": { "const": "weekly_run_completed" },
+    "snapshot_id": { "type": "string" },
+    "generated_at": { "type": "string" },
+    "window": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["from", "to"],
+      "properties": {
+        "from": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "to": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" }
+      }
+    },
+    "run_status": { "enum": ["COMPLETE", "PARTIAL", "FAILED"] },
+    "llm_mode": { "enum": ["off", "local", "corporate", "cloud"] },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["source", "status", "n_records"],
+        "properties": {
+          "source": { "type": "string" },
+          "status": { "enum": ["OK", "EMPTY", "FAILED", "BLOCKED", "SKIPPED_OFFLINE", "NOT_IMPLEMENTED"] },
+          "n_records": { "type": ["integer", "null"], "minimum": 0 },
+          "error": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "new_candidates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["canonical_molecule_id", "inn", "score", "decision"],
+        "properties": {
+          "canonical_molecule_id": { "type": "string" },
+          "inn": { "type": "string" },
+          "score": { "type": "number", "minimum": 0, "maximum": 100 },
+          "decision": { "enum": ["DEVELOP", "LICENSE", "MANUFACTURE", "WAIT", "WATCH", "DEPRIORITIZE"] },
+          "top_reason": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "priority_changes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["canonical_molecule_id", "inn", "score_prev", "score", "reasons"],
+        "properties": {
+          "canonical_molecule_id": { "type": "string" },
+          "inn": { "type": "string" },
+          "score_prev": { "type": "number" },
+          "score": { "type": "number" },
+          "reasons": { "type": "array", "items": { "type": "string" } },
+          "source_urls": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "artifacts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind", "path"],
+        "properties": {
+          "kind": { "enum": ["xlsx", "md", "pdf", "json"] },
+          "path": { "type": "string" },
+          "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+        }
+      }
+    },
+    "warnings": { "type": "array", "items": { "type": "string" } }
+  }
+}

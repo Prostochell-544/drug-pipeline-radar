@@ -1,8 +1,7 @@
 # Радар перспективных лекарственных молекул — «Изварино Фарма»
 
 Прототип для кейс-чемпионата «Биосборка». Исходные материалы кейса — в
-[docs/spec/](docs/spec/README.md).
-Лицензия: [Proprietary / Evaluation Only](LICENSE).
+[docs/spec/](docs/spec/README.md). Лицензия: [Proprietary / Evaluation Only](LICENSE).
 
 ## Состав
 
@@ -11,9 +10,18 @@
 | `radar-core/` | Rust | контракт данных, валидация; далее — дедупликация, скоринг, фармакоэкономика |
 | `radar-ingest/` | Python | импорт эталона, адаптеры реестров, Excel, хуки, LLM-экстрактор |
 | `radar-ui/` | Python | локальное демо и интерактивная схема маршрута РПЖ |
-| `migrations/001_init.sql` | SQL | единая схема SQLite для Rust и Python |
+| `migrations/` | SQL | единая схема SQLite для Rust и Python (`001_init`, `002_staging`) |
+| `contracts/` | JSON Schema | форматы обмена Python ↔ Rust и синтетические фикстуры |
 
-## Этап 1: сборка БД и проверка
+Как работаем: [CONTRIBUTING.md](CONTRIBUTING.md). Бриф Python-части:
+[docs/handoff/python-ingest-ui.md](docs/handoff/python-ingest-ui.md). Контракты:
+[contracts/README.md](contracts/README.md).
+
+## Быстрый старт
+
+```powershell
+pip install -r radar-ingest/requirements-dev.txt
+```
 
 ```powershell
 python radar-ingest/seed_prostate.py --reset
@@ -41,5 +49,5 @@ python radar-ui/build_pathway.py
 python radar-ui/app.py
 ```
 
-Зависимости Python: `openpyxl`, `httpx` (см. `radar-ingest/pyproject.toml`). Rust ≥ 1.80.
-Секреты и сетевые настройки — через `.env` (шаблон `.env.example`) и `config/config.example.toml`.
+Python ≥ 3.11, Rust ≥ 1.80. Секреты и сетевые настройки — через `.env`
+(шаблон `.env.example`) и `config/config.example.toml`.

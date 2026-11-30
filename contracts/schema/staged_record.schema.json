@@ -1,0 +1,1092 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "StagedRecord",
+  "description": "Нормализованная запись одного источника (одна строка `staged_records`).\n\nСборщик не присваивает `canonical_id` и не сшивает молекулы: он передаёт\nсырые названия, коды и подсказки; сшивка — `radar-core` (dedup.rs).",
+  "type": "object",
+  "properties": {
+    "contract_version": {
+      "description": "Версия контракта; сейчас 1.",
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "data_kind": {
+      "description": "OBSERVED — данные источника; ESTIMATED — оценка/допущение.",
+      "$ref": "#/$defs/DataKind"
+    },
+    "event_date": {
+      "description": "Дата самого события (старт набора, одобрение …); null — неизвестна.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PartialDate"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "external_id": {
+      "description": "Идентификатор в источнике (NCT-номер, jRCT-ID, номер заявки, PMID …); совпадает с raw_records.external_id.",
+      "type": "string"
+    },
+    "extractor": {
+      "$ref": "#/$defs/Extractor"
+    },
+    "interventions": {
+      "description": "Вмешательства (препараты/продукты) в том виде, как в источнике.",
+      "type": "array",
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Intervention"
+      }
+    },
+    "load_date": {
+      "description": "Дата загрузки нами: YYYY-MM-DD или дата-время ISO-8601.",
+      "type": "string"
+    },
+    "publication": {
+      "description": "Заполняется только при record_kind = PUBLICATION.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/StagedPublication"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "publication_date": {
+      "description": "Дата публикации записи источником (posted / published); null — неизвестна.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PartialDate"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "record_kind": {
+      "$ref": "#/$defs/RecordKind"
+    },
+    "regulatory": {
+      "description": "Заполняется только при record_kind = REGULATORY_ACTION.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/StagedRegulatory"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "rf_registration": {
+      "description": "Заполняется только при record_kind = RF_REGISTRATION.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/StagedRfRegistration"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "source": {
+      "description": "Код источника: ctgov | openfda | pubmed | jrct | chictr | cde | grls | manual.",
+      "type": "string"
+    },
+    "source_url": {
+      "description": "Прямая http(s)-ссылка на запись в первоисточнике.",
+      "type": "string"
+    },
+    "trial": {
+      "description": "Заполняется только при record_kind = TRIAL.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/StagedTrial"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "warnings": {
+      "description": "Замечания парсера (неоднозначности, пропущенные поля).",
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "record_kind",
+    "source",
+    "external_id",
+    "source_url",
+    "load_date",
+    "data_kind",
+    "extractor"
+  ],
+  "$defs": {
+    "ArmRole": {
+      "type": "string",
+      "enum": [
+        "EXPERIMENTAL",
+        "CONTROL",
+        "BOTH_ARMS",
+        "UNSPECIFIED"
+      ]
+    },
+    "Authority": {
+      "type": "string",
+      "enum": [
+        "FDA",
+        "PMDA",
+        "NMPA",
+        "CDE",
+        "EMA",
+        "MINZDRAV_RF",
+        "OTHER"
+      ]
+    },
+    "CohortHint": {
+      "description": "Гипотеза сборщика об узле маршрута пациента (узлы — cohort_nodes).",
+      "type": "object",
+      "properties": {
+        "node_id": {
+          "description": "node_id из cohort_nodes; null при status = UNMAPPED.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "rule": {
+          "description": "Правило или цитата, по которой сделано сопоставление.",
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/CohortStatus"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "rule"
+      ]
+    },
+    "CohortStatus": {
+      "type": "string",
+      "enum": [
+        "CONFIRMED",
+        "HYPOTHESIS",
+        "UNMAPPED"
+      ]
+    },
+    "CompetitorNote": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "quote": {
+          "type": "string"
+        },
+        "source_url": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "quote",
+        "source_url"
+      ]
+    },
+    "DataKind": {
+      "type": "string",
+      "enum": [
+        "OBSERVED",
+        "ESTIMATED"
+      ]
+    },
+    "DiseaseState": {
+      "type": "string",
+      "enum": [
+        "LOCALIZED",
+        "M0_HORMONE_SENSITIVE",
+        "BCR",
+        "MHSPC",
+        "CRPC",
+        "NMCRPC",
+        "MCRPC",
+        "ADT_CANDIDATE",
+        "METASTATIC_UNSPECIFIED"
+      ]
+    },
+    "EndpointCode": {
+      "type": "string",
+      "enum": [
+        "PFS",
+        "OS",
+        "ORR",
+        "PR_RATE",
+        "SAFETY"
+      ]
+    },
+    "EndpointStatus": {
+      "type": "string",
+      "enum": [
+        "AVAILABLE",
+        "AVAILABLE_WITH_NOT_REACHED",
+        "NOT_EXTRACTED",
+        "NO_SIGNIFICANT_DIFFERENCE_WITH_MISSING_ESTIMATE",
+        "NOT_APPLICABLE"
+      ]
+    },
+    "Enrollment": {
+      "type": "object",
+      "properties": {
+        "count": {
+          "description": "Число участников; null — не указано (не 0).",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        },
+        "kind": {
+          "$ref": "#/$defs/EnrollmentKind"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "kind"
+      ]
+    },
+    "EnrollmentKind": {
+      "type": "string",
+      "enum": [
+        "ACTUAL",
+        "ANTICIPATED",
+        "UNKNOWN"
+      ]
+    },
+    "EventType": {
+      "type": "string",
+      "enum": [
+        "NEW_PROTOCOL",
+        "RECRUITMENT_START",
+        "FIRST_IN_HUMAN_DATA",
+        "PHASE2_TARGET_POPULATION_START",
+        "INTERIM_RESULTS",
+        "FINAL_RESULTS",
+        "NEGATIVE_RESULTS",
+        "TRIAL_TERMINATED",
+        "TRIAL_SUSPENDED",
+        "TRIAL_WITHDRAWN",
+        "SUBMISSION",
+        "SUBMISSION_ACCEPTED",
+        "APPROVAL",
+        "NEW_INDICATION",
+        "REJECTION",
+        "WITHDRAWAL",
+        "STATUS_CHANGE",
+        "OTHER"
+      ]
+    },
+    "Extractor": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/ExtractorKind"
+        },
+        "model": {
+          "description": "Модель LLM; обязательна при kind = LLM и запрещена иначе.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "Имя парсера, например 'ctgov_v2'.",
+          "type": "string"
+        },
+        "version": {
+          "description": "Версия парсера (semver).",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "name",
+        "version"
+      ]
+    },
+    "ExtractorKind": {
+      "type": "string",
+      "enum": [
+        "DETERMINISTIC",
+        "LLM",
+        "MANUAL"
+      ]
+    },
+    "GrlsStatus": {
+      "type": "string",
+      "enum": [
+        "REGISTERED",
+        "NOT_REGISTERED",
+        "NOT_VERIFIED",
+        "UNKNOWN"
+      ]
+    },
+    "Intervention": {
+      "type": "object",
+      "properties": {
+        "arm_role": {
+          "$ref": "#/$defs/ArmRole"
+        },
+        "dev_codes": {
+          "description": "Коды разработки (например 'ABC-1234'), найденные в источнике.",
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "string"
+          }
+        },
+        "inn": {
+          "description": "МНН (INN), если источник его явно указывает; не угадывать.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "modality_hint": {
+          "description": "Подсказка о модальности, если источник её сообщает.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Modality"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "name_raw": {
+          "description": "Название ровно как в источнике.",
+          "type": "string"
+        },
+        "quote": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "synonyms": {
+          "description": "Прочие названия из источника (торговые, синонимы).",
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name_raw",
+        "arm_role"
+      ]
+    },
+    "Modality": {
+      "type": "string",
+      "enum": [
+        "SMALL_MOLECULE",
+        "PEPTIDE",
+        "PROTEIN",
+        "MONOCLONAL_ANTIBODY",
+        "ADC",
+        "RADIOPHARMACEUTICAL",
+        "CELL_THERAPY",
+        "GENE_THERAPY",
+        "MRNA_LNP",
+        "PLASMID_DNA",
+        "OTHER",
+        "UNSPECIFIED"
+      ]
+    },
+    "PartialDate": {
+      "description": "ISO-8601 с явной точностью: YYYY, YYYY-MM или YYYY-MM-DD (не достраивается до 1 января)",
+      "type": "string",
+      "pattern": "^[0-9]{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12][0-9]|3[01]))?)?$"
+    },
+    "Phase": {
+      "type": "string",
+      "enum": [
+        "EARLY_PHASE1",
+        "PHASE1",
+        "PHASE1_2",
+        "PHASE2",
+        "PHASE2_3",
+        "PHASE3",
+        "PHASE4",
+        "NOT_APPLICABLE",
+        "UNKNOWN"
+      ]
+    },
+    "ProgressionKind": {
+      "type": "string",
+      "enum": [
+        "RPFS",
+        "PSA_PFS",
+        "CLINICAL_PFS",
+        "COMPOSITE_PFS",
+        "TIME_TO_COMPOSITE_PROGRESSION",
+        "MFS",
+        "TIME_TO_SRE",
+        "TESTOSTERONE_SUPPRESSION",
+        "TIME_TO_TREATMENT_FAILURE",
+        "UNSPECIFIED"
+      ]
+    },
+    "QuotedText": {
+      "type": "object",
+      "properties": {
+        "quote": {
+          "description": "Дословная цитата-основание.",
+          "type": "string"
+        },
+        "source_url": {
+          "type": "string"
+        },
+        "text": {
+          "description": "Краткая формулировка.",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "text",
+        "quote",
+        "source_url"
+      ]
+    },
+    "RecordKind": {
+      "type": "string",
+      "enum": [
+        "TRIAL",
+        "REGULATORY_ACTION",
+        "PUBLICATION",
+        "RF_REGISTRATION"
+      ]
+    },
+    "Registry": {
+      "type": "string",
+      "enum": [
+        "REFERENCE",
+        "CTGOV",
+        "JRCT",
+        "JPRN",
+        "CHICTR",
+        "CDE",
+        "EUCTR",
+        "OTHER"
+      ]
+    },
+    "SafetyEvent": {
+      "type": "object",
+      "properties": {
+        "arm": {
+          "$ref": "#/$defs/ArmRole"
+        },
+        "denominator": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        },
+        "grade_min": {
+          "description": "Минимальная степень CTCAE; допускается только ≥ 3.",
+          "type": "integer",
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0
+        },
+        "n_events": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        },
+        "quote": {
+          "type": "string"
+        },
+        "rate_percent": {
+          "description": "Частота, %; null — не извлечена.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "source_url": {
+          "type": "string"
+        },
+        "term": {
+          "description": "Название НЯ как в источнике.",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "term",
+        "grade_min",
+        "arm",
+        "quote",
+        "source_url"
+      ]
+    },
+    "StagedPublication": {
+      "type": "object",
+      "properties": {
+        "abstract_text": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "doi": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "journal": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "linked_registry_ids": {
+          "description": "Номера КИ, упомянутые в публикации (NCT…, jRCT…, ChiCTR…).",
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "string"
+          }
+        },
+        "pmid": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "title"
+      ]
+    },
+    "StagedRegulatory": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "description": "Одно из: SUBMISSION, SUBMISSION_ACCEPTED, APPROVAL, NEW_INDICATION, REJECTION, WITHDRAWAL, STATUS_CHANGE, OTHER.",
+          "$ref": "#/$defs/EventType"
+        },
+        "action_date": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PartialDate"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "application_number": {
+          "description": "Номер заявки (NDA/BLA, номер PMDA/NMPA).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "authority": {
+          "$ref": "#/$defs/Authority"
+        },
+        "document_url": {
+          "description": "Ссылка на документ (письмо об одобрении, инструкция), если отличается от source_url.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "indication_text": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "product_name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sponsor": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "authority",
+        "action"
+      ]
+    },
+    "StagedRfRegistration": {
+      "type": "object",
+      "properties": {
+        "dosage_forms": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "string"
+          }
+        },
+        "grls_status": {
+          "description": "NOT_VERIFIED — не сверено; это не утверждение об отсутствии регистрации.",
+          "$ref": "#/$defs/GrlsStatus"
+        },
+        "holder": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "inn_raw": {
+          "description": "МНН как в ГРЛС.",
+          "type": "string"
+        },
+        "registration_date": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PartialDate"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "registration_number": {
+          "description": "Номер регистрационного удостоверения (ЛП-№…).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "status_raw": {
+          "type": "string"
+        },
+        "trade_name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "inn_raw",
+        "status_raw",
+        "grls_status"
+      ]
+    },
+    "StagedTrial": {
+      "type": "object",
+      "properties": {
+        "acronym": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "cohort_hint": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CohortHint"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "competitors_5y": {
+          "description": "Конкуренты на горизонте ~5 лет, упомянутые в источнике.",
+          "type": "array",
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/CompetitorNote"
+          }
+        },
+        "completion_date": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PartialDate"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "conditions": {
+          "description": "Заболевания как в источнике.",
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "string"
+          }
+        },
+        "countries": {
+          "description": "Страны центров (как в источнике).",
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "string"
+          }
+        },
+        "disease_area": {
+          "description": "Терапевтическая область: 'oncology/prostate', 'cardiology', 'endocrinology' …; null — не определена.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "disease_state_hint": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DiseaseState"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "endpoints": {
+          "description": "Конечные точки (контракт EndpointValue). Пусто — ничего не извлекалось.",
+          "type": "array",
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/TrialEndpoint"
+          }
+        },
+        "enrollment": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Enrollment"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "first_posted_date": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PartialDate"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "guideline_diff": {
+          "description": "Отличие от клинреков РФ (обычно от LLM, всегда с цитатой).",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/QuotedText"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "has_results": {
+          "description": "Есть ли опубликованные в реестре результаты; null — неизвестно.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "last_update_date": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PartialDate"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "overall_status": {
+          "$ref": "#/$defs/TrialStatus"
+        },
+        "phase": {
+          "$ref": "#/$defs/Phase"
+        },
+        "phase_raw": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "primary_completion_date": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PartialDate"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "registry": {
+          "$ref": "#/$defs/Registry"
+        },
+        "registry_id": {
+          "type": "string"
+        },
+        "results_first_posted_date": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PartialDate"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "safety_events": {
+          "description": "Нежелательные явления степени ≥ 3.",
+          "type": "array",
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/SafetyEvent"
+          }
+        },
+        "secondary_ids": {
+          "description": "Другие номера того же КИ (NCT ↔ jRCT ↔ ChiCTR, номера спонсора).",
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "string"
+          }
+        },
+        "sponsor": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "start_date": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PartialDate"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status_raw": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "why_stopped": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "registry",
+        "registry_id",
+        "phase",
+        "overall_status"
+      ]
+    },
+    "TrialEndpoint": {
+      "description": "Конечная точка исследования: контракт [`EndpointValue`] + медианы по группам.\nДля PFS/OS `value` — отношение рисков (HR), медианы — в `median_*`.",
+      "type": "object",
+      "properties": {
+        "ci_high": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "ci_level": {
+          "description": "Уровень ДИ, если указан в источнике. `None` — не указан (95% не подставляется).",
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "ci_low": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "data_kind": {
+          "$ref": "#/$defs/DataKind"
+        },
+        "denominator": {
+          "description": "Знаменатель именно этой метрики (не общий N включённых).",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        },
+        "endpoint_code": {
+          "$ref": "#/$defs/EndpointCode"
+        },
+        "endpoint_label_raw": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "median_control": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "median_ctrl_not_reached": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "median_exp_not_reached": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "median_experimental": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "median_unit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "parse_rule": {
+          "type": "string"
+        },
+        "progression_kind": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ProgressionKind"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "quote": {
+          "description": "Дословная цитата источника; для значений от LLM обязательна.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source_url": {
+          "description": "Прямая ссылка на первоисточник значения.",
+          "type": "string"
+        },
+        "status": {
+          "description": "Статус метрики; при NOT_EXTRACTED / NOT_APPLICABLE чисел нет (null, не 0).",
+          "$ref": "#/$defs/EndpointStatus"
+        },
+        "unit": {
+          "description": "Единица `value` ('HR', '%', …); обязательна, если `value` задано.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "value": {
+          "description": "Основная оценка; для PFS/OS — отношение рисков (HR).",
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        }
+      },
+      "required": [
+        "endpoint_code",
+        "status",
+        "source_url",
+        "parse_rule",
+        "data_kind"
+      ]
+    },
+    "TrialStatus": {
+      "type": "string",
+      "enum": [
+        "NOT_YET_RECRUITING",
+        "RECRUITING",
+        "ENROLLING_BY_INVITATION",
+        "ACTIVE_NOT_RECRUITING",
+        "COMPLETED",
+        "SUSPENDED",
+        "TERMINATED",
+        "WITHDRAWN",
+        "UNKNOWN"
+      ]
+    }
+  }
+}

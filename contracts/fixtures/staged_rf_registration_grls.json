@@ -1,0 +1,27 @@
+{
+  "contract_version": 1,
+  "record_kind": "RF_REGISTRATION",
+  "source": "grls",
+  "external_id": "ЛП-999999",
+  "source_url": "https://grls.rosminzdrav.ru/Grls_View_v2.aspx?routingGuid=00000000-0000-0000-0000-000000000000",
+  "event_date": "2025-03-12",
+  "publication_date": null,
+  "load_date": "2026-11-30T07:20:00Z",
+  "data_kind": "OBSERVED",
+  "extractor": { "kind": "MANUAL", "name": "grls_manual_export", "version": "0.1.0", "model": null },
+  "interventions": [],
+  "trial": null,
+  "regulatory": null,
+  "publication": null,
+  "rf_registration": {
+    "registration_number": "ЛП-999999",
+    "trade_name": "Примерамид (синтетический пример)",
+    "inn_raw": "демоксутамид",
+    "holder": "ООО «Пример» (синтетический)",
+    "registration_date": "2025-03-12",
+    "status_raw": "Действующий",
+    "grls_status": "REGISTERED",
+    "dosage_forms": ["таблетки, покрытые плёночной оболочкой"]
+  },
+  "warnings": []
+}

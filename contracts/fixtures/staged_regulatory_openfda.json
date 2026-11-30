@@ -1,0 +1,37 @@
+{
+  "contract_version": 1,
+  "record_kind": "REGULATORY_ACTION",
+  "source": "openfda",
+  "external_id": "NDA999901:SUPPL-1",
+  "source_url": "https://www.accessdata.fda.gov/scripts/cder/daf/index.cfm?event=overview.process&ApplNo=999901",
+  "event_date": "2026-11-18",
+  "publication_date": "2026-11-19",
+  "load_date": "2026-11-30T07:10:00Z",
+  "data_kind": "OBSERVED",
+  "extractor": { "kind": "DETERMINISTIC", "name": "openfda_drugsfda", "version": "0.1.0", "model": null },
+  "interventions": [
+    {
+      "name_raw": "EXAMPLIX (demoxutamide) tablets",
+      "inn": "demoxutamide",
+      "dev_codes": [],
+      "synonyms": ["EXAMPLIX"],
+      "modality_hint": "SMALL_MOLECULE",
+      "arm_role": "UNSPECIFIED",
+      "quote": null
+    }
+  ],
+  "trial": null,
+  "regulatory": {
+    "authority": "FDA",
+    "action": "APPROVAL",
+    "application_number": "NDA999901",
+    "product_name": "EXAMPLIX",
+    "sponsor": "Example Bio (synthetic)",
+    "indication_text": null,
+    "action_date": "2026-11-18",
+    "document_url": null
+  },
+  "publication": null,
+  "rf_registration": null,
+  "warnings": ["indication_text нет в ответе drugsfda; берётся из инструкции (label)"]
+}

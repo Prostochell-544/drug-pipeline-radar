@@ -1,0 +1,110 @@
+{
+  "contract_version": 1,
+  "record_kind": "TRIAL",
+  "source": "ctgov",
+  "external_id": "NCT99990001",
+  "source_url": "https://clinicaltrials.gov/study/NCT99990001",
+  "event_date": "2026-10",
+  "publication_date": "2026-10-14",
+  "load_date": "2026-11-30T07:00:00Z",
+  "data_kind": "OBSERVED",
+  "extractor": {
+    "kind": "DETERMINISTIC",
+    "name": "ctgov_v2",
+    "version": "0.1.0",
+    "model": null
+  },
+  "interventions": [
+    {
+      "name_raw": "DMX-101 (demoxutamide)",
+      "inn": "demoxutamide",
+      "dev_codes": [
+        "DMX-101"
+      ],
+      "synonyms": [],
+      "modality_hint": "SMALL_MOLECULE",
+      "arm_role": "EXPERIMENTAL",
+      "quote": null
+    },
+    {
+      "name_raw": "Enzalutamide",
+      "inn": "enzalutamide",
+      "dev_codes": [],
+      "synonyms": [],
+      "modality_hint": null,
+      "arm_role": "CONTROL",
+      "quote": null
+    }
+  ],
+  "trial": {
+    "registry": "CTGOV",
+    "registry_id": "NCT99990001",
+    "secondary_ids": [
+      "DMX-101-301"
+    ],
+    "title": "SYNTHETIC EXAMPLE: DMX-101 versus enzalutamide in mCRPC",
+    "acronym": "EXAMPLE-301",
+    "phase": "PHASE3",
+    "phase_raw": "PHASE3",
+    "overall_status": "RECRUITING",
+    "status_raw": "RECRUITING",
+    "why_stopped": null,
+    "sponsor": "Example Bio (synthetic)",
+    "conditions": [
+      "Metastatic Castration-resistant Prostate Cancer"
+    ],
+    "disease_area": "oncology/prostate",
+    "disease_state_hint": "MCRPC",
+    "cohort_hint": {
+      "node_id": "mcrpc",
+      "status": "HYPOTHESIS",
+      "rule": "conditions содержит «Metastatic Castration-resistant»"
+    },
+    "enrollment": {
+      "count": 600,
+      "kind": "ANTICIPATED"
+    },
+    "start_date": "2026-10",
+    "primary_completion_date": "2029-06",
+    "completion_date": null,
+    "first_posted_date": "2026-10-14",
+    "last_update_date": "2026-11-20",
+    "results_first_posted_date": null,
+    "countries": [
+      "United States",
+      "Japan",
+      "China"
+    ],
+    "has_results": false,
+    "endpoints": [
+      {
+        "endpoint_code": "PFS",
+        "progression_kind": "RPFS",
+        "endpoint_label_raw": "Radiographic Progression-Free Survival (rPFS) per PCWG3",
+        "status": "NOT_EXTRACTED",
+        "value": 0,
+        "unit": "HR",
+        "ci_low": null,
+        "ci_high": null,
+        "denominator": null,
+        "source_url": "https://clinicaltrials.gov/study/NCT99990001",
+        "quote": null,
+        "ci_level": null,
+        "median_experimental": null,
+        "median_control": null,
+        "median_unit": null,
+        "median_exp_not_reached": null,
+        "median_ctrl_not_reached": null,
+        "parse_rule": "ctgov_v2: primaryOutcomes; результатов нет (hasResults = false)",
+        "data_kind": "OBSERVED"
+      }
+    ],
+    "safety_events": [],
+    "guideline_diff": null,
+    "competitors_5y": []
+  },
+  "regulatory": null,
+  "publication": null,
+  "rf_registration": null,
+  "warnings": []
+}

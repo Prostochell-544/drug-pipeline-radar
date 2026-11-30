@@ -2,7 +2,7 @@
 
 Читает все 7 листов ``data/reference/Prostate_Cancer_Trial_Registry.xlsx`` и узлы
 клинического маршрута из ``data/reference/Prostate_Cancer_Pathway.html``,
-применяет ``migrations/001_init.sql`` (та же схема, что у ``radar-core``) и
+применяет миграции ``migrations/`` через ``radar_db`` (та же схема, что у ``radar-core``) и
 загружает данные в одной транзакции.
 
 Принципы:
@@ -38,11 +38,13 @@ from urllib.parse import urlparse
 import openpyxl
 from openpyxl.utils import get_column_letter
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import radar_db  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_XLSX = ROOT / "data" / "reference" / "Prostate_Cancer_Trial_Registry.xlsx"
 DEFAULT_PATHWAY = ROOT / "data" / "reference" / "Prostate_Cancer_Pathway.html"
 DEFAULT_DB = ROOT / "data" / "radar.db"
-MIGRATION = ROOT / "migrations" / "001_init.sql"
 
 SOURCE_XLSX = "reference_xlsx"
 SOURCE_PATHWAY = "reference_pathway_html"
@@ -934,30 +936,15 @@ def _b(v: bool | None) -> int | None:
 # Миграции и сводка
 # ---------------------------------------------------------------------------
 
-def apply_migration(conn: sqlite3.Connection, path: Path = MIGRATION) -> str:
-    data = path.read_bytes()
-    sha = hashlib.sha256(data).hexdigest()
-    has_table = conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='schema_migrations'").fetchone()
-    if has_table:
-        row = conn.execute("SELECT sha256 FROM schema_migrations WHERE version = 1").fetchone()
-        if row:
-            if row[0] != sha:
-                raise SeedError(f"схема БД ({row[0][:12]}…) не совпадает с {path.name} ({sha[:12]}…): пересоздайте БД (--reset)")
-            return "already"
-    conn.executescript(data.decode("utf-8"))
-    conn.execute(
-        "INSERT INTO schema_migrations (version, name, sha256, applied_at, applied_by) VALUES (1, ?, ?, ?, 'radar-ingest')",
-        (path.name, sha, datetime.now(timezone.utc).isoformat(timespec="seconds")),
-    )
-    conn.commit()
-    return "applied"
+def apply_migration(conn: sqlite3.Connection) -> str:
+    """Применяет недостающие миграции; 'applied' или 'already'."""
+    try:
+        return "applied" if radar_db.apply_migrations(conn) else "already"
+    except radar_db.SchemaError as e:
+        raise SeedError(str(e)) from e
 
 
-TABLES = [
-    "snapshots", "raw_records", "sources", "entity_sources", "molecules", "cohort_nodes", "trials", "trial_endpoints",
-    "trial_molecules", "events", "rf_context", "rf_registrations", "rf_registration_molecules", "rf_epidemiology",
-    "endpoint_definitions", "reference_rules", "reference_notes", "pe_example_cells", "assumptions",
-]
+TABLES = radar_db.TABLES
 
 
 def invariant_checks(conn: sqlite3.Connection) -> list[tuple[str, bool, str]]:
@@ -1050,7 +1037,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--quiet", action="store_true")
     args = ap.parse_args(argv)
 
-    for p in (args.xlsx, args.pathway, MIGRATION):
+    for p in (args.xlsx, args.pathway, *(radar_db.MIGRATIONS_DIR / name for _, name in radar_db.MIGRATIONS)):
         if not p.exists():
             print(f"ошибка: не найден {p}", file=sys.stderr)
             return 2
@@ -1070,7 +1057,7 @@ def main(argv: list[str] | None = None) -> int:
             if fk:
                 raise SeedError(f"нарушены внешние ключи: {fk[:5]}")
         if not args.quiet:
-            print(f"Миграция 001: {'применена' if migration == 'applied' else 'уже применена'}; "
+            print(f"Миграции: {'применены' if migration == 'applied' else 'уже применены'}; "
                   f"заменено прежних эталонных срезов: {purged}")
             ok = print_summary(conn, seeder, args.db)
         else:

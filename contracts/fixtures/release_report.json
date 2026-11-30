@@ -1,0 +1,126 @@
+{
+  "contract_version": 1,
+  "generated_at": "2026-11-30T07:30:00Z",
+  "window": { "from": "2026-10-31", "to": "2026-11-30" },
+  "snapshot_ids": ["weekly-2026-11-30"],
+  "scoring_version": "synthetic-0",
+  "candidates": [
+    {
+      "rank": 1,
+      "canonical_molecule_id": "mol_demoxutamide",
+      "inn": "demoxutamide",
+      "inn_ru": "демоксутамид",
+      "dev_codes": ["DMX-101"],
+      "modality": "SMALL_MOLECULE",
+      "score": 61.5,
+      "score_prev": 52.0,
+      "decision": "LICENSE",
+      "score_components": [
+        {
+          "code": "CLINICAL_SIGNAL",
+          "label": "Клинический сигнал",
+          "weight": 0.3,
+          "value": 0.7,
+          "contribution": 21.0,
+          "status": "COMPUTED",
+          "reason": "rPFS HR 0.62 (95% ДИ 0.44–0.88) внутри одного КИ; медиана OS не извлечена",
+          "source_urls": ["https://pubmed.ncbi.nlm.nih.gov/99999901/"]
+        },
+        {
+          "code": "DEVELOPMENT_STAGE",
+          "label": "Стадия разработки",
+          "weight": 0.2,
+          "value": 0.8,
+          "contribution": 16.0,
+          "status": "COMPUTED",
+          "reason": "Начат набор в фазу III (NCT99990001)",
+          "source_urls": ["https://clinicaltrials.gov/study/NCT99990001"]
+        },
+        {
+          "code": "IP_WINDOW",
+          "label": "IP-окно 5–10 лет",
+          "weight": 0.2,
+          "value": 0.75,
+          "contribution": 15.0,
+          "status": "COMPUTED",
+          "reason": "Ожидаемый выход на рынок США ~2030, окно до истечения патентов в РФ — оценка",
+          "source_urls": []
+        },
+        {
+          "code": "IZVARINO_FIT",
+          "label": "Профиль «Изварино Фарма»",
+          "weight": 0.2,
+          "value": 0.475,
+          "contribution": 9.5,
+          "status": "COMPUTED",
+          "reason": "Малая молекула, пероральная форма: совпадает с производственным профилем",
+          "source_urls": []
+        },
+        {
+          "code": "RF_UNMET_NEED",
+          "label": "Неудовлетворённая потребность в РФ",
+          "weight": 0.1,
+          "value": null,
+          "contribution": null,
+          "status": "NOT_EXTRACTED",
+          "reason": "Нет сверенных данных ГРЛС/клинреков по этой линии терапии",
+          "source_urls": []
+        }
+      ],
+      "events": [
+        {
+          "event_type": "RECRUITMENT_START",
+          "trial_id": "CTGOV:NCT99990001",
+          "event_date": "2026-10",
+          "publication_date": "2026-10-14",
+          "load_date": "2026-11-30T07:00:00Z",
+          "priority_delta": 9.5,
+          "reason": "Старт набора в фазу III в целевой когорте мКРРПЖ",
+          "source_url": "https://clinicaltrials.gov/study/NCT99990001"
+        }
+      ],
+      "trials": [
+        {
+          "trial_id": "CTGOV:NCT99990001",
+          "registry": "CTGOV",
+          "registry_id": "NCT99990001",
+          "phase": "PHASE3",
+          "overall_status": "RECRUITING",
+          "cohort_node_id": "mcrpc",
+          "cohort_status": "HYPOTHESIS",
+          "source_url": "https://clinicaltrials.gov/study/NCT99990001"
+        }
+      ],
+      "rf_context": {
+        "grls_status": "NOT_VERIFIED",
+        "guideline_diff": null,
+        "patents_note": null,
+        "five_year_competitors": []
+      },
+      "comparability_note": "Клинический сигнал оценён внутри одного КИ; медианы разных КИ напрямую не сравниваются"
+    },
+    {
+      "rank": 2,
+      "canonical_molecule_id": "mol_examplecel",
+      "inn": "examplecel",
+      "inn_ru": null,
+      "dev_codes": ["EXC-19"],
+      "modality": "CELL_THERAPY",
+      "score": 48.0,
+      "score_prev": null,
+      "decision": "WATCH",
+      "score_components": [
+        { "code": "CLINICAL_SIGNAL", "label": "Клинический сигнал", "weight": 0.3, "value": 0.5, "contribution": 15.0, "status": "COMPUTED", "reason": "Данные фазы I, ORR без контроля", "source_urls": [] },
+        { "code": "DEVELOPMENT_STAGE", "label": "Стадия разработки", "weight": 0.2, "value": 0.6, "contribution": 12.0, "status": "COMPUTED", "reason": "Фаза I/II", "source_urls": [] },
+        { "code": "IP_WINDOW", "label": "IP-окно 5–10 лет", "weight": 0.2, "value": 0.5, "contribution": 10.0, "status": "COMPUTED", "reason": "Оценка", "source_urls": [] },
+        { "code": "IZVARINO_FIT", "label": "Профиль «Изварино Фарма»", "weight": 0.2, "value": 0.55, "contribution": 11.0, "status": "COMPUTED", "reason": "Клеточная терапия — направление биотехнопарка в Сколково", "source_urls": [] },
+        { "code": "RF_UNMET_NEED", "label": "Неудовлетворённая потребность в РФ", "weight": 0.1, "value": null, "contribution": null, "status": "NOT_EXTRACTED", "reason": "Нет данных", "source_urls": [] }
+      ],
+      "events": [],
+      "trials": [],
+      "rf_context": null,
+      "comparability_note": "Одногрупповое исследование: сравнение с другими КИ некорректно"
+    }
+  ],
+  "warnings": ["СИНТЕТИЧЕСКИЙ ПРИМЕР контракта: молекулы и числа вымышлены"]
+}

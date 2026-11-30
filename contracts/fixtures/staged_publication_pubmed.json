@@ -1,0 +1,25 @@
+{
+  "contract_version": 1,
+  "record_kind": "PUBLICATION",
+  "source": "pubmed",
+  "external_id": "PMID:99999902",
+  "source_url": "https://pubmed.ncbi.nlm.nih.gov/99999902/",
+  "event_date": null,
+  "publication_date": "2026-11",
+  "load_date": "2026-11-30T07:15:00Z",
+  "data_kind": "OBSERVED",
+  "extractor": { "kind": "DETERMINISTIC", "name": "pubmed_eutils", "version": "0.1.0", "model": null },
+  "interventions": [],
+  "trial": null,
+  "regulatory": null,
+  "publication": {
+    "pmid": "99999902",
+    "doi": "10.0000/synthetic.99999902",
+    "title": "SYNTHETIC EXAMPLE: first-in-human study of DMX-101",
+    "journal": "Synthetic Journal of Oncology",
+    "linked_registry_ids": ["NCT99990001"],
+    "abstract_text": null
+  },
+  "rf_registration": null,
+  "warnings": []
+}

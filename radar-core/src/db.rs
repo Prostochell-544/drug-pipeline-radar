@@ -1,8 +1,8 @@
 //! Работа с единой SQLite-БД: миграции, запись/чтение контрактных сущностей и
 //! детерминированная валидация (`radar-core validate`).
 //!
-//! Схема берётся из `migrations/001_init.sql` (вшита в бинарник через
-//! `include_str!`), её SHA-256 сверяется с `schema_migrations.sha256`, поэтому
+//! Схема берётся из `migrations/NNN_*.sql` (вшиты в бинарник через
+//! `include_str!`), SHA-256 каждой сверяется с `schema_migrations.sha256`, поэтому
 //! расхождение схемы между Rust и Python обнаруживается сразу.
 
 use crate::models::*;
@@ -14,9 +14,28 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use thiserror::Error;
 
-/// Текст миграции 001 — тот же файл, что применяет Python (`seed_prostate.py`).
-pub const MIGRATION_001: &str = include_str!("../../migrations/001_init.sql");
-pub const MIGRATION_001_NAME: &str = "001_init.sql";
+/// Миграция схемы: те же файлы применяет Python (`radar-ingest/radar_db.py`).
+#[derive(Debug, Clone, Copy)]
+pub struct Migration {
+    pub version: i64,
+    pub name: &'static str,
+    pub sql: &'static str,
+}
+
+/// Все миграции по возрастанию версии. Новая миграция — новый файл и новая строка
+/// здесь и в `radar_db.MIGRATIONS`; применённые файлы не редактируются.
+pub const MIGRATIONS: &[Migration] = &[
+    Migration { version: 1, name: "001_init.sql", sql: include_str!("../../migrations/001_init.sql") },
+    Migration { version: 2, name: "002_staging.sql", sql: include_str!("../../migrations/002_staging.sql") },
+];
+
+/// Отпечаток схемы: SHA-256 от строк `<version>:<sha256 файла>\n` всех миграций.
+/// Python вычисляет его так же (`radar_db.schema_fingerprint`).
+pub fn schema_fingerprint() -> String {
+    let joined: String =
+        MIGRATIONS.iter().map(|m| format!("{}:{}\n", m.version, sha256_hex(m.sql.as_bytes()))).collect();
+    sha256_hex(joined.as_bytes())
+}
 
 /// Все прикладные таблицы схемы (для статистики и проверок).
 pub const TABLES: &[&str] = &[
@@ -39,6 +58,8 @@ pub const TABLES: &[&str] = &[
     "reference_notes",
     "pe_example_cells",
     "assumptions",
+    "source_fetches",
+    "staged_records",
 ];
 
 #[derive(Debug, Error)]
@@ -51,6 +72,8 @@ pub enum DbError {
     Contract(#[from] ContractError),
     #[error("контрольная сумма миграции {name} в БД ({stored}) не совпадает с вшитой ({expected})")]
     ChecksumMismatch { name: String, stored: String, expected: String },
+    #[error("в БД применены миграции новее этой сборки radar-core: {0:?}; обновите код")]
+    UnknownMigrations(Vec<i64>),
     #[error("некорректная дата: {0}")]
     Date(#[from] DateParseError),
 }
@@ -118,10 +141,11 @@ fn now_utc_iso() -> String {
     format!("{y:04}-{m:02}-{d:02}T{:02}:{:02}:{:02}Z", rem / 3600, (rem % 3600) / 60, rem % 60)
 }
 
-/// Итог применения миграции.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// Итог применения миграций.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum MigrationOutcome {
-    Applied,
+    /// Применены перечисленные версии.
+    Applied(Vec<i64>),
     AlreadyApplied,
 }
 
@@ -208,29 +232,43 @@ impl Db {
             .is_some())
     }
 
-    /// Применяет миграцию 001, если она ещё не применена; сверяет контрольную сумму.
-    pub fn migrate(&mut self) -> DbResult<MigrationOutcome> {
-        let expected = sha256_hex(MIGRATION_001.as_bytes());
-        if self.table_exists("schema_migrations")? {
-            let stored: Option<String> = self
-                .conn
-                .query_row("SELECT sha256 FROM schema_migrations WHERE version = 1", [], |r| r.get(0))
-                .optional()?;
-            if let Some(stored) = stored {
-                if stored != expected {
-                    return Err(DbError::ChecksumMismatch { name: MIGRATION_001_NAME.into(), stored, expected });
-                }
-                return Ok(MigrationOutcome::AlreadyApplied);
-            }
+    /// Версии и контрольные суммы миграций, записанные в БД.
+    fn applied_migrations(&self) -> DbResult<BTreeMap<i64, String>> {
+        if !self.table_exists("schema_migrations")? {
+            return Ok(BTreeMap::new());
         }
-        let tx = self.conn.transaction()?;
-        tx.execute_batch(MIGRATION_001)?;
-        tx.execute(
-            "INSERT INTO schema_migrations (version, name, sha256, applied_at, applied_by) VALUES (1, ?1, ?2, ?3, 'radar-core')",
-            params![MIGRATION_001_NAME, expected, now_utc_iso()],
-        )?;
-        tx.commit()?;
-        Ok(MigrationOutcome::Applied)
+        let mut stmt = self.conn.prepare("SELECT version, sha256 FROM schema_migrations")?;
+        let rows = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<Result<_, _>>()?;
+        Ok(rows)
+    }
+
+    /// Применяет недостающие миграции по порядку; сверяет контрольные суммы применённых.
+    pub fn migrate(&mut self) -> DbResult<MigrationOutcome> {
+        let applied = self.applied_migrations()?;
+        let unknown: Vec<i64> =
+            applied.keys().filter(|v| !MIGRATIONS.iter().any(|m| m.version == **v)).copied().collect();
+        if !unknown.is_empty() {
+            return Err(DbError::UnknownMigrations(unknown));
+        }
+        let mut done = Vec::new();
+        for m in MIGRATIONS {
+            let expected = sha256_hex(m.sql.as_bytes());
+            if let Some(stored) = applied.get(&m.version) {
+                if *stored != expected {
+                    return Err(DbError::ChecksumMismatch { name: m.name.into(), stored: stored.clone(), expected });
+                }
+                continue;
+            }
+            let tx = self.conn.transaction()?;
+            tx.execute_batch(m.sql)?;
+            tx.execute(
+                "INSERT INTO schema_migrations (version, name, sha256, applied_at, applied_by) VALUES (?1, ?2, ?3, ?4, 'radar-core')",
+                params![m.version, m.name, expected, now_utc_iso()],
+            )?;
+            tx.commit()?;
+            done.push(m.version);
+        }
+        Ok(if done.is_empty() { MigrationOutcome::AlreadyApplied } else { MigrationOutcome::Applied(done) })
     }
 
     // --- запись -------------------------------------------------------------
@@ -393,7 +431,7 @@ impl Db {
 
     /// Полная детерминированная проверка БД на соответствие контракту.
     pub fn validate(&self) -> DbResult<ValidationReport> {
-        let mut rep = ValidationReport { schema_sha256: sha256_hex(MIGRATION_001.as_bytes()), ..Default::default() };
+        let mut rep = ValidationReport { schema_sha256: schema_fingerprint(), ..Default::default() };
         self.check_schema(&mut rep)?;
         self.check_foreign_keys(&mut rep)?;
         self.check_endpoints(&mut rep)?;
@@ -401,26 +439,64 @@ impl Db {
         self.check_dates(&mut rep)?;
         self.check_epidemiology(&mut rep)?;
         self.check_molecules(&mut rep)?;
+        self.check_staged(&mut rep)?;
         Ok(rep)
     }
 
     fn check_schema(&self, rep: &mut ValidationReport) -> DbResult<()> {
-        rep.count("schema_checksum", 1);
-        if !self.table_exists("schema_migrations")? {
-            rep.push(Severity::Error, "schema_checksum", "schema_migrations", "миграция 001 не применена");
-            return Ok(());
+        rep.count("schema_checksum", MIGRATIONS.len());
+        let applied = self.applied_migrations()?;
+        for m in MIGRATIONS {
+            let expected = sha256_hex(m.sql.as_bytes());
+            match applied.get(&m.version) {
+                None => rep.push(
+                    Severity::Error,
+                    "schema_checksum",
+                    m.name,
+                    "миграция не применена (radar-core migrate или radar-ingest seed)",
+                ),
+                Some(s) if *s != expected => {
+                    rep.push(Severity::Error, "schema_checksum", m.name, format!("SHA-256 в БД {s} ≠ вшитой {expected}"))
+                }
+                Some(_) => {}
+            }
         }
-        let stored: Option<String> =
-            self.conn.query_row("SELECT sha256 FROM schema_migrations WHERE version = 1", [], |r| r.get(0)).optional()?;
-        match stored {
-            None => rep.push(Severity::Error, "schema_checksum", "schema_migrations", "нет записи о версии 1"),
-            Some(s) if s != rep.schema_sha256 => rep.push(
-                Severity::Error,
-                "schema_checksum",
-                "schema_migrations",
-                format!("SHA-256 схемы в БД {s} ≠ вшитой {}", rep.schema_sha256),
-            ),
-            Some(_) => {}
+        for v in applied.keys().filter(|v| !MIGRATIONS.iter().any(|m| m.version == **v)) {
+            rep.push(Severity::Error, "schema_checksum", "schema_migrations", format!("версия {v} неизвестна этой сборке"));
+        }
+        Ok(())
+    }
+
+    /// Буфер сборщика: каждая запись PENDING разбирается по контракту StagedRecord.
+    fn check_staged(&self, rep: &mut ValidationReport) -> DbResult<()> {
+        let mut stmt = self.conn.prepare(
+            "SELECT s.id, s.source, s.external_id, s.record_kind, s.extractor_kind, s.normalized_json, r.source, r.external_id \
+             FROM staged_records s JOIN raw_records r ON r.id = s.raw_record_id WHERE s.status = 'PENDING' ORDER BY s.id",
+        )?;
+        type Row8 = (i64, String, String, String, String, String, String, String);
+        let rows: Vec<Row8> = stmt
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?, r.get(6)?, r.get(7)?)))?
+            .collect::<Result<_, _>>()?;
+        rep.count("staged_contract", rows.len());
+        for (id, source, external_id, kind, extractor, json, raw_source, raw_external) in rows {
+            let entity = format!("staged_records#{id} {source}:{external_id}");
+            if (&source, &external_id) != (&raw_source, &raw_external) {
+                rep.push(Severity::Error, "staged_contract", &entity, "source/external_id не совпадают с raw_records");
+            }
+            match serde_json::from_str::<crate::contract::StagedRecord>(&json) {
+                Err(e) => rep.push(Severity::Error, "staged_contract", &entity, format!("не разбирается: {e}")),
+                Ok(rec) => {
+                    if rec.record_kind.as_str() != kind || rec.extractor.kind.as_str() != extractor {
+                        rep.push(Severity::Error, "staged_contract", &entity, "record_kind/extractor_kind ≠ столбцам таблицы");
+                    }
+                    if (rec.source.as_str(), rec.external_id.as_str()) != (source.as_str(), external_id.as_str()) {
+                        rep.push(Severity::Error, "staged_contract", &entity, "source/external_id в JSON ≠ столбцам таблицы");
+                    }
+                    for p in rec.problems() {
+                        rep.push(Severity::Error, "staged_contract", &entity, p);
+                    }
+                }
+            }
         }
         Ok(())
     }
@@ -668,7 +744,7 @@ mod tests {
 
     fn migrated() -> Db {
         let mut db = Db::open_in_memory().unwrap();
-        assert_eq!(db.migrate().unwrap(), MigrationOutcome::Applied);
+        assert_eq!(db.migrate().unwrap(), MigrationOutcome::Applied(vec![1, 2]));
         db
     }
 
@@ -803,7 +879,7 @@ mod tests {
     fn migration_is_idempotent_and_checksummed() {
         let mut db = migrated();
         assert_eq!(db.migrate().unwrap(), MigrationOutcome::AlreadyApplied);
-        db.conn().execute("UPDATE schema_migrations SET sha256 = ?1", [&"0".repeat(64)]).unwrap();
+        db.conn().execute("UPDATE schema_migrations SET sha256 = ?1 WHERE version = 2", [&"0".repeat(64)]).unwrap();
         assert!(matches!(db.migrate(), Err(DbError::ChecksumMismatch { .. })));
         let rep = db.validate().unwrap();
         assert!(rep.issues.iter().any(|i| i.check == "schema_checksum"));
