@@ -1,13 +1,33 @@
-"""Независимые адаптеры реестров (Этап 2).
+from __future__ import annotations
 
-Планируемый состав: ``ctgov`` (ClinicalTrials.gov API v2), ``openfda`` (Drugs@FDA,
-события регистрации), ``pubmed`` (E-utilities), ``jrct`` (Япония), ``chictr`` и
-``cde`` (Китай), ``grls`` (РФ).
+from .base import (
+    Adapter,
+    AdapterBlocked,
+    AdapterError,
+    AdapterNotImplemented,
+    AdapterOffline,
+    RawItem,
+)
+from .chictr import ChiCTRAdapter
+from .ctgov import CtgovAdapter
+from .fda import OpenFDAAdapter
+from .grls import GrlsAdapter
+from .jrct import JrctAdapter
+from .pubmed import PubMedAdapter
+from .runner import ingest
 
-Общий контракт каждого адаптера:
-* HTTP только через ``httpx`` с ``trust_env=True`` (``HTTP_PROXY``/``HTTPS_PROXY``/``NO_PROXY``)
-  и ``verify`` = ``SSL_CERT_FILE`` / ``REQUESTS_CA_BUNDLE`` при их наличии;
-* сырой ответ сохраняется без изменений в ``data/snapshots/<date>/<source>/``
-  и в ``raw_records`` с тремя датами и прямым ``source_url``;
-* режим ``offline`` читает только уже сохранённые срезы.
-"""
+ADAPTERS: list[Adapter] = [
+    CtgovAdapter(),
+    OpenFDAAdapter(),
+    PubMedAdapter(),
+    JrctAdapter(),
+    ChiCTRAdapter(),
+    GrlsAdapter(),
+]
+
+__all__ = [
+    "Adapter", "AdapterBlocked", "AdapterError", "AdapterNotImplemented",
+    "AdapterOffline", "RawItem", "ADAPTERS", "ingest",
+    "CtgovAdapter", "OpenFDAAdapter", "PubMedAdapter",
+    "JrctAdapter", "ChiCTRAdapter", "GrlsAdapter",
+]
