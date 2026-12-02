@@ -75,17 +75,58 @@ class ClinicalTrialsAdapter(BaseAdapter):
         }
 
     def _save_study(
-        self, study: dict[str, Any], *, raw_response: bytes | None = None
-    ) -> dict[str, Any]:
-        nct_id = self._nct_id(study)
-        event_date, publication_date = self._dates(study)
-        return self._save_json_record(
-            external_id=nct_id, payload=study,
-            source_url=f"{STUDY_URL}/{quote(nct_id)}",
-            raw_response=raw_response,
-            event_date=event_date, publication_date=publication_date,
-        )
-
+            self, study: dict[str, Any], *, raw_response: bytes | None = None
+        ) -> dict[str, Any]:
+            nct_id = self._nct_id(study)
+            event_date, publication_date = self._dates(study)
+            
+            # 1. Сохраняем сырой ответ
+            saved = self._save_json_record(
+                external_id=nct_id, payload=study,
+                source_url=f"{STUDY_URL}/{quote(nct_id)}",
+                raw_response=raw_response,
+                event_date=event_date, publication_date=publication_date,
+            )
+            
+            # 2. Формируем нормализованный контракт (как в staged_trial_ctgov.json)
+            parsed = self._parse_study(study)
+            
+            # Безопасный парсинг фазы (упрощенно)
+            phase_raw = (parsed.get("phases") or ["UNKNOWN"])[0]
+            phase_map = {"Phase 1": "PHASE1", "Phase 2": "PHASE2", "Phase 3": "PHASE3"}
+            phase = phase_map.get(phase_raw, "UNKNOWN")
+            
+            staged_record = {
+                "contract_version": 1,
+                "record_kind": "TRIAL",
+                "source": self.source_name,
+                "external_id": nct_id,
+                "source_url": f"{STUDY_URL}/{nct_id}",
+                "load_date": utc_iso(),
+                "data_kind": "OBSERVED",
+                "extractor": {
+                    "kind": "DETERMINISTIC",
+                    "name": "ctgov_v2_adapter",
+                    "version": "0.1.0"
+                },
+                "trial": {
+                    "registry": "CTGOV",
+                    "registry_id": nct_id,
+                    "phase": phase,
+                    "overall_status": parsed.get("overall_status") or "UNKNOWN",
+                    "title": parsed.get("official_title"),
+                    "enrollment": {"kind": "UNKNOWN"} # Пока не парсим Enrollment
+                }
+            }
+            
+            # 3. Кладем в буфер для Rust
+            self._stage_normalized(
+                raw_record_id=saved["raw_record_id"], 
+                record=staged_record
+            )
+            
+            return saved
+    
     def get_study(self, nct_id: str) -> dict[str, Any]:
         """Get one study by NCT identifier, from API or local snapshots."""
         nct_id = nct_id.strip().upper()
