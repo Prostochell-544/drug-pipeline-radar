@@ -25,19 +25,14 @@ class LLMConfig:
 
     @classmethod
     def from_env(cls) -> "LLMConfig":
-        """Build configuration from environment variables."""
         try:
             timeout = float(os.getenv("LLM_TIMEOUT", "60"))
         except ValueError as exc:
             raise LLMExtractionError("LLM_TIMEOUT must be a number") from exc
-
         if timeout <= 0:
             raise LLMExtractionError("LLM_TIMEOUT must be greater than zero")
-
         return cls(
-            base_url=os.getenv(
-                "LLM_BASE_URL", "https://api.openai.com/v1"
-            ).rstrip("/"),
+            base_url=os.getenv("LLM_BASE_URL", "https://api.openai.com/v1").rstrip("/"),
             model=os.getenv("LLM_MODEL", "gpt-4o-mini"),
             api_key=os.getenv("LLM_API_KEY") or os.getenv("OPENAI_API_KEY"),
             timeout=timeout,
@@ -45,16 +40,18 @@ class LLMConfig:
             not in {"0", "false", "no", "off"},
         )
 
+
+# Числовые поля эндпоинта (denominator проверяется отдельно как int).
+numeric_endpoint_fields = [
+    "value", "ci_low", "ci_high", "median_experimental", "median_control",
+]
+
 EXTRACTION_SCHEMA: dict[str, Any] = {
     "type": "object",
     "additionalProperties": False,
     "required": [
-        "cohort_nodes",
-        "endpoints",
-        "adverse_events",
-        "guideline_differences",
-        "competitors",
-        "source_notes",
+        "cohort_nodes", "endpoints", "adverse_events",
+        "guideline_differences", "competitors", "source_notes",
     ],
     "properties": {
         "cohort_nodes": {
@@ -85,10 +82,8 @@ EXTRACTION_SCHEMA: dict[str, Any] = {
                     "status": {
                         "type": "string",
                         "enum": [
-                            "AVAILABLE",
-                            "AVAILABLE_WITH_NOT_REACHED",
-                            "NOT_EXTRACTED",
-                            "NOT_APPLICABLE",
+                            "AVAILABLE", "AVAILABLE_WITH_NOT_REACHED",
+                            "NOT_EXTRACTED", "NOT_APPLICABLE",
                         ],
                     },
                     "value": {"type": ["number", "null"]},
@@ -141,68 +136,154 @@ EXTRACTION_SCHEMA: dict[str, Any] = {
                 },
             },
         },
+        "source_notes": {"type": "array", "items": {"type": "string"}},
+    },
+}
+
+
+# --- helpers -----------------------------------------------------------------------------
+
+
+def _extract_json(content: str) -> dict[str, Any]:
+    if not isinstance(content, str) or not content.strip():
+        raise LLMExtractionError("LLM response content is empty")
+    text = content.strip()
+    if text.startswith("```"):
+        text = re.sub(r"^```(?:json)?\s*", "", text)
+        text = re.sub(r"\s*```$", "", text)
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError:
+        match = re.search(r"\{.*\}", text, re.DOTALL)
+        if not match:
+            raise LLMExtractionError("Invalid JSON from LLM: no JSON object found")
+        try:
+            data = json.loads(match.group(0))
+        except json.JSONDecodeError as exc:
+            raise LLMExtractionError(f"Invalid JSON from LLM: {exc}") from exc
+    if not isinstance(data, dict):
+        raise LLMExtractionError("LLM output must be a JSON object")
+    return data
+
+
+def _require_keys(item: Mapping[str, Any], required: set[str], allowed: set[str], loc: str) -> None:
+    if not isinstance(item, Mapping):
+        raise LLMExtractionError(f"{loc} must be an object")
+    missing = required - set(item.keys())
+    extra = set(item.keys()) - allowed
+    if missing:
+        raise LLMExtractionError(f"{loc}: missing keys {sorted(missing)}")
+    if extra:
+        raise LLMExtractionError(f"{loc}: unexpected keys {sorted(extra)}")
+
+
+def _require_string(value: Any, loc: str, *, non_empty: bool = True) -> None:
+    if not isinstance(value, str):
+        raise LLMExtractionError(f"{loc} must be a string")
+    if non_empty and not value.strip():
+        raise LLMExtractionError(f"{loc} must be a non-empty string")
+
+
+def _require_number_or_none(value: Any, loc: str) -> None:
+    if value is None:
+        return
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise LLMExtractionError(f"{loc} must be a number or null")
+
+
+def _normalise_ws(text: str) -> str:
+    text = re.sub(r"\s+", " ", text).strip()
+    # tolerate different quote glyphs coming back from various providers
+    for src, dst in [
+        ("«", '"'), ("»", '"'), ("„", '"'), ("“", '"'), ("”", '"'),
+        ("‘", "'"), ("’", "'"),
+    ]:
+        text = text.replace(src, dst)
+    return text
+
+
+def _check_quote(quote: Any, loc: str, source_text: str) -> None:
+    _require_string(quote, f"{loc}.quote")
+    if _normalise_ws(quote) not in _normalise_ws(source_text):
+        raise LLMExtractionError(f"{loc}.quote is not a verbatim substring of the source")
+
+
+def validate_extraction(data: Mapping[str, Any], *, source_text: str) -> dict[str, Any]:
+    """Structural + verbatim-quote validation. Mirrors check_staged_record in radar_db."""
+    if not isinstance(data, Mapping):
+        raise LLMExtractionError("LLM output must be a JSON object")
+    required = {"cohort_nodes", "endpoints", "adverse_events",
+                "guideline_differences", "competitors", "source_notes"}
+    _require_keys(data, required, required, "root")
+    result = dict(data)
+    for key in required:
+        if not isinstance(result[key], list):
+            raise LLMExtractionError(f"{key} must be an array")
+
+    for i, item in enumerate(result["cohort_nodes"]):
+        loc = f"cohort_nodes[{i}]"
+        fields = {"name", "status", "quote"}
+        _require_keys(item, fields, fields, loc)
+        _require_string(item["name"], f"{loc}.name")
+        if item["status"] not in {"confirmed", "hypothesis"}:
+            raise LLMExtractionError(f"{loc}.status must be 'confirmed' or 'hypothesis'")
+        _check_quote(item["quote"], loc, source_text)
+
+    for i, item in enumerate(result["endpoints"]):
+        loc = f"endpoints[{i}]"
+        fields = {"endpoint_code", "status", "value", "unit", "ci_low", "ci_high",
+                  "median_experimental", "median_control", "denominator", "quote"}
+        _require_keys(item, fields, fields, loc)
+        _require_string(item["endpoint_code"], f"{loc}.endpoint_code")
+        if item["status"] not in {"AVAILABLE", "AVAILABLE_WITH_NOT_REACHED",
+                                  "NOT_EXTRACTED", "NOT_APPLICABLE"}:
+            raise LLMExtractionError(f"{loc}.status invalid")
         for field in numeric_endpoint_fields:
             _require_number_or_none(item[field], f"{loc}.{field}")
-        denominator = item["denominator"]
-        if denominator is not None and (
-            isinstance(denominator, bool) or not isinstance(denominator, int)
-        ):
+        denom = item["denominator"]
+        if denom is not None and (isinstance(denom, bool) or not isinstance(denom, int)):
             raise LLMExtractionError(f"{loc}.denominator must be an integer or null")
         if item["unit"] is not None and not isinstance(item["unit"], str):
             raise LLMExtractionError(f"{loc}.unit must be a string or null")
         if item["status"] in {"NOT_EXTRACTED", "NOT_APPLICABLE"}:
-            numeric_values = [item[field] for field in numeric_endpoint_fields]
-            if any(value is not None for value in numeric_values) or denominator is not None:
-                raise LLMExtractionError(
-                    f"{loc}: {item['status']} cannot contain numeric values"
-                )
+            if any(item[f] is not None for f in numeric_endpoint_fields) or denom is not None:
+                raise LLMExtractionError(f"{loc}: {item['status']} cannot contain numeric values")
         _check_quote(item["quote"], loc, source_text)
 
-    for index, item in enumerate(result["adverse_events"]):
-        loc = f"adverse_events[{index}]"
-        if not isinstance(item, Mapping):
-            raise LLMExtractionError(f"{loc} must be an object")
+    for i, item in enumerate(result["adverse_events"]):
+        loc = f"adverse_events[{i}]"
         fields = {"event", "grade", "quote"}
         _require_keys(item, fields, fields, loc)
         _require_string(item["event"], f"{loc}.event")
         grade = item["grade"]
-        if grade is not None and (
-            isinstance(grade, bool) or not isinstance(grade, int)
-        ):
-            raise LLMExtractionError(f"{loc}.grade must be an integer or null")
-        if grade is not None and grade < 3:
-            raise LLMExtractionError(
-                f"{loc}: only adverse events with Grade >= 3 may be included"
-            )
+        if grade is not None:
+            if isinstance(grade, bool) or not isinstance(grade, int):
+                raise LLMExtractionError(f"{loc}.grade must be an integer or null")
+            if grade < 3:
+                raise LLMExtractionError(f"{loc}: only Grade >= 3 adverse events may be included")
         _check_quote(item["quote"], loc, source_text)
 
-    for index, item in enumerate(result["guideline_differences"]):
-        loc = f"guideline_differences[{index}]"
-        if not isinstance(item, Mapping):
-            raise LLMExtractionError(f"{loc} must be an object")
+    for i, item in enumerate(result["guideline_differences"]):
+        loc = f"guideline_differences[{i}]"
         fields = {"topic", "finding", "quote"}
         _require_keys(item, fields, fields, loc)
         _require_string(item["topic"], f"{loc}.topic")
         _require_string(item["finding"], f"{loc}.finding")
         _check_quote(item["quote"], loc, source_text)
 
-    for index, item in enumerate(result["competitors"]):
-        loc = f"competitors[{index}]"
-        if not isinstance(item, Mapping):
-            raise LLMExtractionError(f"{loc} must be an object")
+    for i, item in enumerate(result["competitors"]):
+        loc = f"competitors[{i}]"
         fields = {"name", "time_horizon_years", "quote"}
         _require_keys(item, fields, fields, loc)
         _require_string(item["name"], f"{loc}.name")
         _require_number_or_none(item["time_horizon_years"], f"{loc}.time_horizon_years")
         horizon = item["time_horizon_years"]
         if horizon is not None and not 0 <= horizon <= 5:
-            raise LLMExtractionError(
-                f"{loc}.time_horizon_years must be between 0 and 5"
-            )
+            raise LLMExtractionError(f"{loc}.time_horizon_years must be between 0 and 5")
         _check_quote(item["quote"], loc, source_text)
 
-    for index, note in enumerate(result["source_notes"]):
-        _require_string(note, f"source_notes[{index}]", non_empty=False)
+    for i, note in enumerate(result["source_notes"]):
+        _require_string(note, f"source_notes[{i}]", non_empty=False)
 
     return result
 
@@ -221,10 +302,8 @@ class LLMExtractor:
         context: str | None = None,
         no_llm: bool = False,
     ) -> dict[str, Any] | None:
-        """Return validated extraction JSON, or None when LLM is disabled."""
         if no_llm or not self.config.enabled:
             return None
-
         if not isinstance(text, str) or not text.strip():
             raise LLMExtractionError("Input source text is empty")
         if not self.config.base_url or not self.config.model:
@@ -254,29 +333,20 @@ class LLMExtractor:
         headers = {"Content-Type": "application/json"}
         if self.config.api_key:
             headers["Authorization"] = f"Bearer {self.config.api_key}"
-
         request_body = {
             "model": self.config.model,
             "temperature": 0,
             "messages": [
                 {"role": "system", "content": system_prompt},
-                {
-                    "role": "user",
-                    "content": json.dumps(user_payload, ensure_ascii=False),
-                },
+                {"role": "user", "content": json.dumps(user_payload, ensure_ascii=False)},
             ],
-            # JSON mode is broadly supported by OpenAI-compatible providers.
             "response_format": {"type": "json_object"},
         }
         endpoint = f"{self.config.base_url.rstrip('/')}/chat/completions"
 
         try:
-            response = httpx.post(
-                endpoint,
-                headers=headers,
-                json=request_body,
-                timeout=self.config.timeout,
-            )
+            response = httpx.post(endpoint, headers=headers, json=request_body,
+                                  timeout=self.config.timeout)
             response.raise_for_status()
             response_data = response.json()
             content = response_data["choices"][0]["message"]["content"]
@@ -285,16 +355,13 @@ class LLMExtractor:
                 f"LLM request timed out after {self.config.timeout} seconds"
             ) from exc
         except httpx.HTTPStatusError as exc:
-            body_preview = exc.response.text[:1000]
             raise LLMExtractionError(
-                f"LLM API returned HTTP {exc.response.status_code}: {body_preview}"
+                f"LLM API returned HTTP {exc.response.status_code}: {exc.response.text[:1000]}"
             ) from exc
         except httpx.HTTPError as exc:
             raise LLMExtractionError(f"LLM network error: {exc}") from exc
         except (ValueError, KeyError, IndexError, TypeError) as exc:
-            raise LLMExtractionError(
-                f"Unexpected response format from LLM API: {exc}"
-            ) from exc
+            raise LLMExtractionError(f"Unexpected response format from LLM API: {exc}") from exc
 
         parsed = _extract_json(content)
         return validate_extraction(parsed, source_text=text)
@@ -308,15 +375,8 @@ def extract_clinical_facts(
     no_llm: bool = False,
     config: LLMConfig | None = None,
 ) -> dict[str, Any] | None:
-    """Convenience function for the pipeline and CLI."""
     extractor = LLMExtractor(config)
-    return extractor.extract(
-        text,
-        source_url=source_url,
-        context=context,
-        no_llm=no_llm,
-    )
+    return extractor.extract(text, source_url=source_url, context=context, no_llm=no_llm)
 
 
-# Compatibility alias for callers using the older class name.
 LLMExtraction = LLMExtractor
