@@ -80,7 +80,7 @@ class ClinicalTrialsAdapter(BaseAdapter):
             nct_id = self._nct_id(study)
             event_date, publication_date = self._dates(study)
             
-            # 1. Сохраняем сырой ответ
+
             saved = self._save_json_record(
                 external_id=nct_id, payload=study,
                 source_url=f"{STUDY_URL}/{quote(nct_id)}",
@@ -88,10 +88,10 @@ class ClinicalTrialsAdapter(BaseAdapter):
                 event_date=event_date, publication_date=publication_date,
             )
             
-            # 2. Формируем нормализованный контракт (как в staged_trial_ctgov.json)
+
             parsed = self._parse_study(study)
             
-            # Безопасный парсинг фазы (упрощенно)
+
             phase_raw = (parsed.get("phases") or ["UNKNOWN"])[0]
             phase_map = {"Phase 1": "PHASE1", "Phase 2": "PHASE2", "Phase 3": "PHASE3"}
             phase = phase_map.get(phase_raw, "UNKNOWN")
@@ -119,7 +119,7 @@ class ClinicalTrialsAdapter(BaseAdapter):
                 }
             }
             
-            # 3. Кладем в буфер для Rust
+
             self._stage_normalized(
                 raw_record_id=saved["raw_record_id"], 
                 record=staged_record
