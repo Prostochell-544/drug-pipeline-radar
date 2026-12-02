@@ -45,10 +45,6 @@ class LLMConfig:
             not in {"0", "false", "no", "off"},
         )
 
-
-# The schema is also sent to the model as an instruction. The deterministic
-# validator below remains authoritative because some compatible APIs do not
-# implement JSON Schema constrained output in the same way.
 EXTRACTION_SCHEMA: dict[str, Any] = {
     "type": "object",
     "additionalProperties": False,
