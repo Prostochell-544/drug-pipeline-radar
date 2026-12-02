@@ -41,7 +41,7 @@ class BaseAdapter:
     """Shared HTTPX, snapshot, SQLite logging and offline functionality."""
 
     source_name = "unknown"
-
+            
     def __init__(
         self, *, source_name: str | None = None,
         data_dir: str | Path = "data/snapshots",
@@ -94,7 +94,19 @@ class BaseAdapter:
             follow_redirects=True,
             headers={"User-Agent": "radar-ingest/0.1.0"},
         )
-
+    def _stage_normalized(
+        self, *, raw_record_id: int, record: dict[str, Any]
+    ) -> int | None:
+        """Сохраняет нормализованную запись для Rust-ядра."""
+        if self.offline or self._conn is None:
+            return None
+        try:
+            with self._conn:
+                return radar_db.stage_record(self._conn, raw_record_id, record)
+        except radar_db.ContractError as exc:
+            print(f"[{self.source_name}] Ошибка валидации staged_record: {exc}")
+            return None
+            
     @property
     def client(self) -> httpx.Client:
         if self.offline:
