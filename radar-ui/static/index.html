@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Радар перспективных молекул — Изварино Фарма</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header class="top">
+  <div class="bar">
+    <div class="brand">Радар молекул<span>Изварино Фарма</span></div>
+    <form id="search-form" class="search">
+      <input id="search-term" placeholder="МНН или код, например ralinepag" aria-label="МНН или код разработки">
+      <button type="submit" class="btn">Найти молекулу</button>
+      <button type="button" class="btn" id="update-btn">Обновить данные</button>
+      <button type="button" class="i" data-i="Найти молекулу: CT.gov, PubMed и решения FDA за 15 лет; результат — отдельный срез и досье.|Обновить данные: еженедельный сбор за последние 30 дней по всем областям.|Обоим нужен интернет, остальное работает офлайн.">i</button>
+      <button type="button" class="btn" id="open-exports" hidden>Папка выгрузок</button>
+    </form>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button data-tab="release" class="active">Выпуск</button>
+    <button data-tab="dossier">Досье</button>
+    <button data-tab="card">Карточка препарата</button>
+    <button data-tab="econ">Экономика РФ</button>
+    <button data-tab="pathway">Маршрут РПЖ</button>
+    <button data-tab="sources">Источники</button>
+  </nav>
+</header>
+
+<main>
+  <div class="status-line" id="job-status" hidden></div>
+
+  <section id="tab-release" class="tab active">
+    <form id="window-form" class="controls">
+      <label>Срез <select id="snapshot"></select></label>
+      <label>С <input type="date" id="from" required></label>
+      <label>По <input type="date" id="to" required></label>
+      <label>Строк <input type="number" id="top" value="15" min="3" max="100" style="width:64px"></label>
+      <label>Область
+        <select id="area">
+          <option value="">все</option>
+          <option value="oncology/prostate">онкология · РПЖ</option>
+          <option value="oncology">онкология, прочее</option>
+          <option value="cardiology">кардиология</option>
+          <option value="endocrinology">эндокринология</option>
+        </select>
+      </label>
+      <label class="inline"><input type="checkbox" id="only-new"> только новые молекулы</label>
+      <button type="submit" class="btn primary" id="release-btn">Построить выпуск</button>
+    </form>
+    <div id="release-meta" class="status-line"></div>
+    <table id="cands" class="grid">
+      <thead><tr>
+        <th class="num">№</th><th>Молекула</th><th>Модальность</th>
+        <th class="num">Балл <button type="button" class="i" data-i="PotentialScore 0–100: взвешенная сумма 16 критериев по тем, где есть данные.|Пропуск не считается нулём: его вес исключается и виден в колонке «Полнота».">i</button></th>
+        <th class="num">Полнота <button type="button" class="i" data-i="Доля веса критериев, по которым есть данные.|Ранг A возможен только при полноте не ниже 70 % и без стоп-факторов.">i</button></th>
+        <th>Решение <button type="button" class="i" data-i="Рекомендация и ранг: A — брать в работу, B — наблюдать, C — снизить приоритет.|Клинические показатели разных КИ между собой не ранжируются.">i</button></th>
+        <th>Главное событие окна</th>
+      </tr></thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <section id="tab-dossier" class="tab">
+    <div id="dossier"><p class="empty">Выберите кандидата в выпуске или найдите молекулу по названию.</p></div>
+  </section>
+
+  <section id="tab-card" class="tab">
+    <div class="controls">
+      <label>Карточка заказчика, .xlsx <input type="file" id="card-file" accept=".xlsx"></label>
+      <button type="button" class="btn" id="card-example">Открыть пример: ралинепаг</button>
+      <button type="button" class="i" data-i="Радар читает карточку, пересчитывает пункты 7–16 ядром и проверяет арифметику и согласованность.|Затем добавляет КИ молекулы и конкурентов в нозологии и выгружает карточку в том же формате с живыми формулами.">i</button>
+      <span id="card-status" class="muted"></span>
+    </div>
+    <div id="card"><p class="empty">Загрузите карточку препарата или откройте пример заказчика.</p></div>
+  </section>
+
+  <section id="tab-econ" class="tab">
+    <div class="controls">
+      <label>Сценарий <select id="scenario"></select></label>
+      <button type="button" class="btn" id="cmp-btn">Сравнить Low / Base / High</button>
+      <button type="button" class="btn" id="reset-btn">Сбросить</button>
+      <span id="econ-status" class="muted"></span>
+    </div>
+    <div class="sliders">
+      <label>Цена за цикл для плательщика <output id="price-out"></output><input type="range" id="price" min="0" max="1" step="1"></label>
+      <label>Доля назначений <output id="share-out"></output><input type="range" id="share" min="0.01" max="1" step="0.01"></label>
+      <label>Год запуска <output id="year-out"></output><input type="range" id="year" min="2026" max="2035" step="1"></label>
+    </div>
+    <div id="econ"></div>
+  </section>
+
+  <section id="tab-pathway" class="tab">
+    <iframe id="pathway" title="Маршрут пациента с РПЖ" src="about:blank"></iframe>
+  </section>
+
+  <section id="tab-sources" class="tab">
+    <div id="sources"></div>
+  </section>
+</main>
+<div id="infopop" popover></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

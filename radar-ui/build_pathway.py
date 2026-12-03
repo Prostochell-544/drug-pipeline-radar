@@ -50,7 +50,19 @@ SCRIPT = r"""
     if(d.node.sublabel) body.append(el('p','sub',d.node.sublabel));
     body.append(el('p','meta','Узел: '+d.node.node_id+(d.node.disease_state?' · состояние '+d.node.disease_state:'')));
     body.append(el('p','warn','Медианы OS/PFS из разных КИ не ранжируются напрямую: популяции, линии и конечные точки различаются.'));
-    if(!d.trials.length){ body.append(el('p','meta','К узлу не привязаны исследования эталона (Этап 1 сопоставляет только по состоянию болезни).')); return; }
+    const radar=d.radar_trials||[];
+    if(radar.length){
+      body.append(el('p',null,'Найдено радаром (CT.gov), сопоставление с узлом: '+radar.length));
+      for(const t of radar.slice(0,15)){
+        const box=el('div','trial');
+        const a=el('a',null,t.registry_id); a.href=t.source_url; a.target='_blank'; a.rel='noopener';
+        box.append(a);
+        box.append(el('span',null,' · '+(t.inn||'молекула не определена')+' · '+t.phase+' · '+(t.overall_status||'')));
+        box.append(el('div','meta',(t.cohort_status==='CONFIRMED'?'подтверждено':'гипотеза')+': '+t.cohort_rule));
+        body.append(box);
+      }
+    }
+    if(!d.trials.length){ body.append(el('p','meta','К узлу не привязаны исследования эталона.')); return; }
     body.append(el('p',null,'Исследования эталона: '+d.trials.length));
     for(const t of d.trials){
       const box=el('div','trial');
