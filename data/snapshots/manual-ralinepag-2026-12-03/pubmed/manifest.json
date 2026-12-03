@@ -1,0 +1,15 @@
+{
+ "source": "pubmed",
+ "snapshot_id": "manual-ralinepag-2026-12-03",
+ "user_agent": "pharma-radar/0.1",
+ "files": [
+  {
+   "file": "page-ralinepag.xml",
+   "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?tool=pharma-radar&db=pubmed&id=42520828%2C42463617%2C38198043%2C31391223&retmode=xml",
+   "http_status": 200,
+   "sha256": "7274eaf493caa99dca9ec4443be7c0e8e12a12f1643f3890cbb5102ba311a9a1",
+   "bytes": 76420,
+   "saved_at": "2026-12-03T12:02:21+00:00"
+  }
+ ]
+}

@@ -1,0 +1,15 @@
+{
+ "source": "openfda",
+ "snapshot_id": "weekly-2026-12-02",
+ "user_agent": "pharma-radar/0.1",
+ "files": [
+  {
+   "file": "page-000.json",
+   "url": "https://api.fda.gov/drug/drugsfda.json?search=submissions.submission_status_date%3A%5B20261102+TO+20261202%5D+AND+%28application_number%3ANDA%2A+OR+application_number%3ABLA%2A%29&limit=100&skip=0",
+   "http_status": 200,
+   "sha256": "4bccf4fa8918b125d5740fe173b901b031c75d3761d7fa6d11303b047f468606",
+   "bytes": 1127893,
+   "saved_at": "2026-12-02T18:03:10+00:00"
+  }
+ ]
+}

@@ -1,0 +1,23 @@
+{
+ "source": "openfda",
+ "snapshot_id": "weekly-2026-11-25",
+ "user_agent": "pharma-radar/0.1",
+ "files": [
+  {
+   "file": "page-000.json",
+   "url": "https://api.fda.gov/drug/drugsfda.json?search=submissions.submission_status_date%3A%5B20261026+TO+20261125%5D+AND+%28application_number%3ANDA%2A+OR+application_number%3ABLA%2A%29&limit=100&skip=0",
+   "http_status": 200,
+   "sha256": "cd32d54b854584bdda7d13aee4b714f2cce2b3b55918b8703d97a1ec38f24a24",
+   "bytes": 1104089,
+   "saved_at": "2026-12-02T18:01:46+00:00"
+  },
+  {
+   "file": "page-001.json",
+   "url": "https://api.fda.gov/drug/drugsfda.json?search=submissions.submission_status_date%3A%5B20261026+TO+20261125%5D+AND+%28application_number%3ANDA%2A+OR+application_number%3ABLA%2A%29&limit=100&skip=100",
+   "http_status": 200,
+   "sha256": "8dda568f50029fc74393a634db16ad855845fca5e755acca5f7bd7ce8d9b44d7",
+   "bytes": 221454,
+   "saved_at": "2026-12-02T18:01:47+00:00"
+  }
+ ]
+}

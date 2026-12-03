@@ -1,0 +1,160 @@
+{
+ "id": "weekly-2026-11-25",
+ "created_at": "2026-12-02T18:01:00+00:00",
+ "kind": "WEEKLY",
+ "window_start": "2026-10-26",
+ "window_end": "2026-11-25",
+ "therapeutic_areas": [
+  "oncology/prostate",
+  "oncology",
+  "cardiology",
+  "endocrinology"
+ ],
+ "status": "COMPLETE",
+ "note": "run-weekly --days 30; источники: ctgov,openfda,pubmed,jrct,chictr,cde,grls",
+ "fetches": [
+  {
+   "source": "ctgov",
+   "status": "OK",
+   "started_at": "2026-12-02T18:01:00+00:00",
+   "finished_at": "2026-12-02T18:01:10+00:00",
+   "query": "oncology/prostate: prostate cancer | 2026-10-26..2026-11-25",
+   "http_status": 200,
+   "n_records": 200,
+   "snapshot_path": "C:\\Project-work\\case_farm\\data\\snapshots\\weekly-2026-11-25\\ctgov\\search-oncologyprostate-002.json",
+   "error": null
+  },
+  {
+   "source": "ctgov",
+   "status": "OK",
+   "started_at": "2026-12-02T18:01:10+00:00",
+   "finished_at": "2026-12-02T18:01:20+00:00",
+   "query": "oncology: cancer OR neoplasm OR tumor OR lymphoma OR leukemia OR myeloma | 2026-10-26..2026-11-25",
+   "http_status": 200,
+   "n_records": 200,
+   "snapshot_path": "C:\\Project-work\\case_farm\\data\\snapshots\\weekly-2026-11-25\\ctgov\\search-oncology-002.json",
+   "error": null
+  },
+  {
+   "source": "ctgov",
+   "status": "OK",
+   "started_at": "2026-12-02T18:01:21+00:00",
+   "finished_at": "2026-12-02T18:01:31+00:00",
+   "query": "cardiology: heart failure OR hypertension OR atrial fibrillation OR coronary OR cardiomyopathy OR dyslipidemia | 2026-10-26..2026-11-25",
+   "http_status": 200,
+   "n_records": 200,
+   "snapshot_path": "C:\\Project-work\\case_farm\\data\\snapshots\\weekly-2026-11-25\\ctgov\\search-cardiology-002.json",
+   "error": null
+  },
+  {
+   "source": "ctgov",
+   "status": "OK",
+   "started_at": "2026-12-02T18:01:31+00:00",
+   "finished_at": "2026-12-02T18:01:42+00:00",
+   "query": "endocrinology: diabetes OR obesity OR thyroid OR acromegaly OR adrenal | 2026-10-26..2026-11-25",
+   "http_status": 200,
+   "n_records": 200,
+   "snapshot_path": "C:\\Project-work\\case_farm\\data\\snapshots\\weekly-2026-11-25\\ctgov\\search-endocrinology-002.json",
+   "error": null
+  },
+  {
+   "source": "openfda",
+   "status": "OK",
+   "started_at": "2026-12-02T18:01:42+00:00",
+   "finished_at": "2026-12-02T18:01:47+00:00",
+   "query": "submissions.submission_status_date:[20261026 TO 20261125] AND (application_number:NDA* OR application_number:BLA*) (пропущено не-регистрационных дополнений: 83)",
+   "http_status": 200,
+   "n_records": 41,
+   "snapshot_path": "C:\\Project-work\\case_farm\\data\\snapshots\\weekly-2026-11-25\\openfda\\page-001.json",
+   "error": null
+  },
+  {
+   "source": "pubmed",
+   "status": "OK",
+   "started_at": "2026-12-02T18:01:47+00:00",
+   "finished_at": "2026-12-02T18:01:51+00:00",
+   "query": "(prostate cancer) AND (clinical trial[pt])",
+   "http_status": 200,
+   "n_records": 9,
+   "snapshot_path": "C:\\Project-work\\case_farm\\data\\snapshots\\weekly-2026-11-25\\pubmed\\page-prostatecancer.xml",
+   "error": null
+  },
+  {
+   "source": "pubmed",
+   "status": "OK",
+   "started_at": "2026-12-02T18:01:51+00:00",
+   "finished_at": "2026-12-02T18:01:58+00:00",
+   "query": "(neoplasms[mh]) AND (clinical trial[pt])",
+   "http_status": 200,
+   "n_records": 100,
+   "snapshot_path": "C:\\Project-work\\case_farm\\data\\snapshots\\weekly-2026-11-25\\pubmed\\page-neoplasmsmh.xml",
+   "error": null
+  },
+  {
+   "source": "pubmed",
+   "status": "OK",
+   "started_at": "2026-12-02T18:01:58+00:00",
+   "finished_at": "2026-12-02T18:02:04+00:00",
+   "query": "(cardiovascular diseases[mh]) AND (clinical trial[pt])",
+   "http_status": 200,
+   "n_records": 100,
+   "snapshot_path": "C:\\Project-work\\case_farm\\data\\snapshots\\weekly-2026-11-25\\pubmed\\page-cardiovasculardiseas.xml",
+   "error": null
+  },
+  {
+   "source": "pubmed",
+   "status": "OK",
+   "started_at": "2026-12-02T18:02:04+00:00",
+   "finished_at": "2026-12-02T18:02:12+00:00",
+   "query": "(diabetes mellitus[mh] OR obesity[mh]) AND (clinical trial[pt])",
+   "http_status": 200,
+   "n_records": 70,
+   "snapshot_path": "C:\\Project-work\\case_farm\\data\\snapshots\\weekly-2026-11-25\\pubmed\\page-diabetesmellitusmhOR.xml",
+   "error": null
+  },
+  {
+   "source": "jrct",
+   "status": "NOT_IMPLEMENTED",
+   "started_at": "2026-12-02T18:02:12+00:00",
+   "finished_at": "2026-12-02T18:02:12+00:00",
+   "query": null,
+   "http_status": null,
+   "n_records": null,
+   "snapshot_path": null,
+   "error": "jRCT не предоставляет открытого API; поиск на jrct.niph.go.jp — веб-форма. Японские КИ в прототипе — через ClinicalTrials.gov (центры в Японии) и номера jRCT в PubMed."
+  },
+  {
+   "source": "chictr",
+   "status": "NOT_IMPLEMENTED",
+   "started_at": "2026-12-02T18:02:12+00:00",
+   "finished_at": "2026-12-02T18:02:12+00:00",
+   "query": null,
+   "http_status": null,
+   "n_records": null,
+   "snapshot_path": null,
+   "error": "ChiCTR не предоставляет открытого API, сайт защищён от автоматического сбора. Китайские КИ в прототипе — через ClinicalTrials.gov (центры в Китае) и номера ChiCTR в PubMed."
+  },
+  {
+   "source": "cde",
+   "status": "NOT_IMPLEMENTED",
+   "started_at": "2026-12-02T18:02:12+00:00",
+   "finished_at": "2026-12-02T18:02:12+00:00",
+   "query": null,
+   "http_status": null,
+   "n_records": null,
+   "snapshot_path": null,
+   "error": "Реестр CDE (chinadrugtrials.org.cn) не предоставляет открытого API; регистрационные события NMPA вносятся вручную через импорт файла."
+  },
+  {
+   "source": "grls",
+   "status": "NOT_IMPLEMENTED",
+   "started_at": "2026-12-02T18:02:12+00:00",
+   "finished_at": "2026-12-02T18:02:12+00:00",
+   "query": null,
+   "http_status": null,
+   "n_records": null,
+   "snapshot_path": null,
+   "error": "ГРЛС: автоматический опрос не выполняется; загрузите выгрузку командой grls-import --file …"
+  }
+ ]
+}

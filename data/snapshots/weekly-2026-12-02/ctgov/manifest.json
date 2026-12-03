@@ -1,0 +1,71 @@
+{
+ "source": "ctgov",
+ "snapshot_id": "weekly-2026-12-02",
+ "user_agent": "pharma-radar/0.1",
+ "files": [
+  {
+   "file": "search-oncologyprostate-001.json",
+   "url": "https://clinicaltrials.gov/api/v2/studies?query.cond=prostate+cancer&filter.advanced=AREA%5BLastUpdatePostDate%5DRANGE%5B2026-11-02%2C2026-12-02%5D+AND+AREA%5BStudyType%5DINTERVENTIONAL+AND+%28AREA%5BPhase%5DEARLY_PHASE1+OR+AREA%5BPhase%5DPHASE1+OR+AREA%5BPhase%5DPHASE2+OR+AREA%5BPhase%5DPHASE3%29&pageSize=100&format=json",
+   "http_status": 200,
+   "sha256": "86105246aaf511620e91599ba603978dbd66fd8fd10b50b9976179aaf9979dc3",
+   "bytes": 3154110,
+   "saved_at": "2026-12-02T18:02:27+00:00"
+  },
+  {
+   "file": "search-oncologyprostate-002.json",
+   "url": "https://clinicaltrials.gov/api/v2/studies?query.cond=prostate+cancer&filter.advanced=AREA%5BLastUpdatePostDate%5DRANGE%5B2026-11-02%2C2026-12-02%5D+AND+AREA%5BStudyType%5DINTERVENTIONAL+AND+%28AREA%5BPhase%5DEARLY_PHASE1+OR+AREA%5BPhase%5DPHASE1+OR+AREA%5BPhase%5DPHASE2+OR+AREA%5BPhase%5DPHASE3%29&pageSize=100&format=json&pageToken=ZVNj7o2Elu8o3lp9CcCtpqbumpOQJJxuY_Gk3vIbkA",
+   "http_status": 200,
+   "sha256": "d6abe129173272c07a273b2d380543175e010ed95c3f515f0a8c799ceef04eee",
+   "bytes": 3237429,
+   "saved_at": "2026-12-02T18:02:30+00:00"
+  },
+  {
+   "file": "search-oncology-001.json",
+   "url": "https://clinicaltrials.gov/api/v2/studies?query.cond=cancer+OR+neoplasm+OR+tumor+OR+lymphoma+OR+leukemia+OR+myeloma&filter.advanced=AREA%5BLastUpdatePostDate%5DRANGE%5B2026-11-02%2C2026-12-02%5D+AND+AREA%5BStudyType%5DINTERVENTIONAL+AND+%28AREA%5BPhase%5DEARLY_PHASE1+OR+AREA%5BPhase%5DPHASE1+OR+AREA%5BPhase%5DPHASE2+OR+AREA%5BPhase%5DPHASE3%29&pageSize=100&format=json",
+   "http_status": 200,
+   "sha256": "486547768b72d128fe8328ee6bff691054cabeb97c5d344d0cf6862209a61b93",
+   "bytes": 4585923,
+   "saved_at": "2026-12-02T18:02:37+00:00"
+  },
+  {
+   "file": "search-oncology-002.json",
+   "url": "https://clinicaltrials.gov/api/v2/studies?query.cond=cancer+OR+neoplasm+OR+tumor+OR+lymphoma+OR+leukemia+OR+myeloma&filter.advanced=AREA%5BLastUpdatePostDate%5DRANGE%5B2026-11-02%2C2026-12-02%5D+AND+AREA%5BStudyType%5DINTERVENTIONAL+AND+%28AREA%5BPhase%5DEARLY_PHASE1+OR+AREA%5BPhase%5DPHASE1+OR+AREA%5BPhase%5DPHASE2+OR+AREA%5BPhase%5DPHASE3%29&pageSize=100&format=json&pageToken=ZVNj7o2Elu8o3lp9CcCtpqbumpOQJJxuZ_Cn2PYW",
+   "http_status": 200,
+   "sha256": "7f520dececc8ce008a35451746bc975f832cce242271514129ff47111e146e63",
+   "bytes": 5249283,
+   "saved_at": "2026-12-02T18:02:42+00:00"
+  },
+  {
+   "file": "search-cardiology-001.json",
+   "url": "https://clinicaltrials.gov/api/v2/studies?query.cond=heart+failure+OR+hypertension+OR+atrial+fibrillation+OR+coronary+OR+cardiomyopathy+OR+dyslipidemia&filter.advanced=AREA%5BLastUpdatePostDate%5DRANGE%5B2026-11-02%2C2026-12-02%5D+AND+AREA%5BStudyType%5DINTERVENTIONAL+AND+%28AREA%5BPhase%5DEARLY_PHASE1+OR+AREA%5BPhase%5DPHASE1+OR+AREA%5BPhase%5DPHASE2+OR+AREA%5BPhase%5DPHASE3%29&pageSize=100&format=json",
+   "http_status": 200,
+   "sha256": "f3a6c9b67f45acd316917966acd3823b65499be7bb0f247af690d459d2a7cbad",
+   "bytes": 2750913,
+   "saved_at": "2026-12-02T18:02:49+00:00"
+  },
+  {
+   "file": "search-cardiology-002.json",
+   "url": "https://clinicaltrials.gov/api/v2/studies?query.cond=heart+failure+OR+hypertension+OR+atrial+fibrillation+OR+coronary+OR+cardiomyopathy+OR+dyslipidemia&filter.advanced=AREA%5BLastUpdatePostDate%5DRANGE%5B2026-11-02%2C2026-12-02%5D+AND+AREA%5BStudyType%5DINTERVENTIONAL+AND+%28AREA%5BPhase%5DEARLY_PHASE1+OR+AREA%5BPhase%5DPHASE1+OR+AREA%5BPhase%5DPHASE2+OR+AREA%5BPhase%5DPHASE3%29&pageSize=100&format=json&pageToken=ZVNj7o2Elu8o3lp9CcCtpqbumpOQJJxuZvCj1fITkA",
+   "http_status": 200,
+   "sha256": "4f165554f2354a3777a91a3767e43e17b20ed9f6cd80e0414c680332bf3d8f55",
+   "bytes": 2973671,
+   "saved_at": "2026-12-02T18:02:52+00:00"
+  },
+  {
+   "file": "search-endocrinology-001.json",
+   "url": "https://clinicaltrials.gov/api/v2/studies?query.cond=diabetes+OR+obesity+OR+thyroid+OR+acromegaly+OR+adrenal&filter.advanced=AREA%5BLastUpdatePostDate%5DRANGE%5B2026-11-02%2C2026-12-02%5D+AND+AREA%5BStudyType%5DINTERVENTIONAL+AND+%28AREA%5BPhase%5DEARLY_PHASE1+OR+AREA%5BPhase%5DPHASE1+OR+AREA%5BPhase%5DPHASE2+OR+AREA%5BPhase%5DPHASE3%29&pageSize=100&format=json",
+   "http_status": 200,
+   "sha256": "3ba68f77587a7b639306076f99c49eb6c3e7e93c311b8868771733fc3607917e",
+   "bytes": 3259385,
+   "saved_at": "2026-12-02T18:02:58+00:00"
+  },
+  {
+   "file": "search-endocrinology-002.json",
+   "url": "https://clinicaltrials.gov/api/v2/studies?query.cond=diabetes+OR+obesity+OR+thyroid+OR+acromegaly+OR+adrenal&filter.advanced=AREA%5BLastUpdatePostDate%5DRANGE%5B2026-11-02%2C2026-12-02%5D+AND+AREA%5BStudyType%5DINTERVENTIONAL+AND+%28AREA%5BPhase%5DEARLY_PHASE1+OR+AREA%5BPhase%5DPHASE1+OR+AREA%5BPhase%5DPHASE2+OR+AREA%5BPhase%5DPHASE3%29&pageSize=100&format=json&pageToken=ZVNj7o2Elu8o3lp9CcCtpqbumpOQJJxuZfKg2_UZkA",
+   "http_status": 200,
+   "sha256": "a1e7766a2952e14b09eb9fedd3e5d706b3d26b7a20dd5a965cd5f4d3b3507ad9",
+   "bytes": 2340876,
+   "saved_at": "2026-12-02T18:03:02+00:00"
+  }
+ ]
+}

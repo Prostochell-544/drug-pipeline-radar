@@ -1,0 +1,15 @@
+{
+ "source": "ctgov",
+ "snapshot_id": "manual-ralinepag-2026-12-03",
+ "user_agent": "pharma-radar/0.1",
+ "files": [
+  {
+   "file": "search-ralinepag-001.json",
+   "url": "https://clinicaltrials.gov/api/v2/studies?query.term=ralinepag&pageSize=100&format=json",
+   "http_status": 200,
+   "sha256": "1992af0d64f0ae0b681f6f17d3c533daae3c882a18c4cc03b2e81e25ce23b9fa",
+   "bytes": 259651,
+   "saved_at": "2026-12-03T12:02:19+00:00"
+  }
+ ]
+}

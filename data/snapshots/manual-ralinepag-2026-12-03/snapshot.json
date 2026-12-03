@@ -1,0 +1,45 @@
+{
+ "id": "manual-ralinepag-2026-12-03",
+ "created_at": "2026-12-03T12:02:18+00:00",
+ "kind": "MANUAL",
+ "window_start": "2011-12-01",
+ "window_end": "2026-12-03",
+ "therapeutic_areas": [],
+ "status": "COMPLETE",
+ "note": "точечный поиск молекулы «ralinepag»",
+ "fetches": [
+  {
+   "source": "ctgov",
+   "status": "OK",
+   "started_at": "2026-12-03T12:02:18+00:00",
+   "finished_at": "2026-12-03T12:02:20+00:00",
+   "query": "ralinepag",
+   "http_status": 200,
+   "n_records": 6,
+   "snapshot_path": "C:\\Project-work\\case_farm\\data\\snapshots\\manual-ralinepag-2026-12-03\\ctgov\\search-ralinepag-001.json",
+   "error": null
+  },
+  {
+   "source": "pubmed",
+   "status": "OK",
+   "started_at": "2026-12-03T12:02:20+00:00",
+   "finished_at": "2026-12-03T12:02:22+00:00",
+   "query": "(ralinepag) AND (clinical trial[pt])",
+   "http_status": 200,
+   "n_records": 4,
+   "snapshot_path": "C:\\Project-work\\case_farm\\data\\snapshots\\manual-ralinepag-2026-12-03\\pubmed\\page-ralinepag.xml",
+   "error": null
+  },
+  {
+   "source": "openfda",
+   "status": "EMPTY",
+   "started_at": "2026-12-03T12:02:22+00:00",
+   "finished_at": "2026-12-03T12:02:24+00:00",
+   "query": "openfda.generic_name:\"ralinepag\" OR products.active_ingredients.name:\"RALINEPAG\"",
+   "http_status": 404,
+   "n_records": 0,
+   "snapshot_path": null,
+   "error": null
+  }
+ ]
+}
