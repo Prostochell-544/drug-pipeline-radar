@@ -27,6 +27,8 @@ data/radar.db-journal
 data/radar.db-wal
 data/radar.db-shm
 data/exports/*
+data/webview/
+data/imports/
 !data/exports/.gitkeep
 # Датированные сырые срезы коммитятся сознательно (требование аудита),
 # временные загрузки — нет
