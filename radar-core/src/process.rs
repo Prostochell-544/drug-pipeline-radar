@@ -84,6 +84,7 @@ struct Ctx<'a> {
 
 impl Ctx<'_> {
     /// Сопоставляет одно название с молекулой; при отсутствии — создаёт новую.
+    #[allow(clippy::too_many_arguments)]
     fn resolve(&mut self, staged_id: i64, name_raw: &str, inn: Option<&str>, codes: &[String], synonyms: &[String],
                modality: Option<Modality>, source: &str) -> rusqlite::Result<Option<String>> {
         if dedup::is_generic_term(name_raw) {

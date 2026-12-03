@@ -177,14 +177,14 @@ pub fn yearly(p: &PeParams) -> Vec<YearRow> {
     let n_years = p.horizon_years as usize;
     let mut pm = vec![0.0_f64; n_years];
     let mut starts = vec![0.0_f64; n_years];
-    for yi in 0..n_years {
+    for (yi, year_starts) in starts.iter_mut().enumerate() {
         let year = first + yi as i32;
         if year < p.launch_year {
             continue;
         }
         let base = p.base_patients * (1.0 + p.base_growth_rate).powi(year - first);
         let monthly = annual_starts(p, base) / 12.0;
-        starts[yi] = monthly * 12.0;
+        *year_starts = monthly * 12.0;
         for m in 0..12usize {
             for (k, r) in p.retention.iter().enumerate() {
                 let target = yi + (m + k) / 12; // календарный год цикла

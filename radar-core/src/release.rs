@@ -167,7 +167,12 @@ fn competitor_density(conn: &Connection, mol: &str, node: Option<&str>, area: &s
     }
 }
 
-fn rf_context(conn: &Connection, mol: &str) -> rusqlite::Result<Option<(GrlsStatus, Option<String>, Option<String>, Option<String>, Option<String>)>> {
+/// Строка `rf_context`: статус ГРЛС, отличие от клинреков, патенты (JSON), конкуренты (JSON), примечание.
+type RfRow = (GrlsStatus, Option<String>, Option<String>, Option<String>, Option<String>);
+/// Молекула-кандидат: id, МНН, МНН (рус.), коды разработки, модальность.
+type MolRow = (String, String, Option<String>, Vec<String>, Modality);
+
+fn rf_context(conn: &Connection, mol: &str) -> rusqlite::Result<Option<RfRow>> {
     conn.query_row(
         "SELECT grls_status, guideline_diff, patents_json, five_year_competitors_json, source_note FROM rf_context WHERE canonical_molecule_id = ?1",
         [mol],
@@ -279,7 +284,7 @@ fn criteria_for(conn: &Connection, mol: &str, modality: Modality, trials: &[Tria
     let ip = ip_facts(rf.as_ref().and_then(|r| r.2.as_deref()));
     match ip.years_to_expiry {
         Some(y) => {
-            let s = if y < 0.0 { 5 } else if y <= 3.0 { 5 } else if y <= 7.0 { 4 } else if y <= 10.0 { 2 } else { 1 };
+            let s = if y <= 3.0 { 5 } else if y <= 7.0 { 4 } else if y <= 10.0 { 2 } else { 1 };
             out.push(CriterionInput::scored(C::PatentWindow, s, ip.data_kind.unwrap_or(DataKind::Estimated),
                 format!("ключевой патент РФ/ЕАПВ истекает через {y:.1} лет; шкала: истёк/≤3→5, ≤7→4, ≤10→2, >10→1"), ip.source_url.clone()));
         }
@@ -371,7 +376,7 @@ pub fn release(conn: &Connection, cfg: &ScoringConfig, from: &str, to: &str, top
     let to_d = PartialDate::parse(to)?;
     let mut warnings = Vec::new();
 
-    let molecules: Vec<(String, String, Option<String>, Vec<String>, Modality)> = {
+    let molecules: Vec<MolRow> = {
         let mut stmt = conn.prepare(
             "SELECT DISTINCT m.canonical_id, m.inn, m.inn_ru, m.dev_codes_json, m.modality
              FROM molecules m

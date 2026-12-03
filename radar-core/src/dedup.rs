@@ -255,7 +255,7 @@ impl Dictionary {
             .iter()
             .filter_map(|(rule, k)| self.index.get(&(*rule, k.clone())).map(|id| (*rule, k.clone(), id.clone())))
             .collect();
-        hits.sort_by(|a, b| a.0.cmp(&b.0));
+        hits.sort_by_key(|h| h.0);
         match hits.first() {
             Some((rule, key, id)) => {
                 let mut conflicts: Vec<String> = hits.iter().map(|h| h.2.clone()).filter(|x| x != id).collect();
