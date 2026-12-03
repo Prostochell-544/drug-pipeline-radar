@@ -1,143 +1,153 @@
-"""PubMed E-utilities adapter (esearch → esummary → snapshots).
+"""PubMed E-utilities → публикации КИ (record_kind = PUBLICATION).
 
-Даты: ``sortpubdate`` = "2017/03/15 12:34" → берём год; ``pubdate`` = "2017 Mar"
-тоже даёт год. ``publication_date`` = YYYY, что валидно для partial date.
+``esearch`` (окно по дате добавления в PubMed, фильтр типа публикации «Clinical Trial»)
+→ ``efetch`` (XML: название, журнал, DOI, аннотация, ссылки DataBank на NCT/ChiCTR/jRCT).
+Номера КИ ищутся и в DataBank, и в тексте аннотации — так публикация связывается
+с записью реестра. Аннотация — сырьё для необязательного LLM-экстрактора.
+
+Ключ ``NCBI_API_KEY`` необязателен; без ключа NCBI разрешает ~3 запроса в секунду.
 """
 from __future__ import annotations
 
-import json
+import os
+import re
+import xml.etree.ElementTree as ET
+from datetime import date
 from typing import Any
 
-from .base import AdapterError, BaseAdapter, utc_iso
+from .base import BaseAdapter, utc_iso
 
 EUTILS = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils"
+PARSER = {"kind": "DETERMINISTIC", "name": "pubmed_eutils", "version": "0.2.0", "model": None}
+REGISTRY_ID_RE = re.compile(r"\b(NCT\d{8}|ChiCTR[-\w]{6,20}\d|jRCT\w?\d{6,12}|JapicCTI-\d{5,8}|CTR\d{8})\b")
+MONTHS = {m: i for i, m in enumerate(["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"], 1)}
+
+
+def _text(el: ET.Element | None) -> str | None:
+    if el is None:
+        return None
+    value = "".join(el.itertext()).strip()
+    return value or None
+
+
+def _pub_date(article: ET.Element) -> str | None:
+    pd = article.find(".//Journal/JournalIssue/PubDate")
+    if pd is None:
+        return None
+    year = _text(pd.find("Year"))
+    if not year or not year.isdigit():
+        medline = _text(pd.find("MedlineDate")) or ""
+        m = re.match(r"(\d{4})", medline)
+        return m.group(1) if m else None
+    month = (_text(pd.find("Month")) or "").lower()[:3]
+    mnum = MONTHS.get(month) or (int(month) if month.isdigit() else None)
+    day = _text(pd.find("Day"))
+    if mnum and day and day.isdigit():
+        return f"{year}-{mnum:02d}-{int(day):02d}"
+    if mnum:
+        return f"{year}-{mnum:02d}"
+    return year
+
+
+def parse_articles(xml_bytes: bytes) -> list[dict[str, Any]]:
+    """XML efetch → список статей в виде словарей (сырьё для raw_records)."""
+    root = ET.fromstring(xml_bytes)
+    out = []
+    for art in root.findall(".//PubmedArticle"):
+        pmid = _text(art.find(".//MedlineCitation/PMID"))
+        if not pmid:
+            continue
+        abstract = " ".join(filter(None, (_text(a) for a in art.findall(".//Abstract/AbstractText")))) or None
+        databank = [_text(a) for a in art.findall(".//DataBank/AccessionNumberList/AccessionNumber")]
+        doi = next((_text(a) for a in art.findall(".//ArticleIdList/ArticleId") if a.get("IdType") == "doi"), None)
+        out.append({
+            "pmid": pmid,
+            "title": _text(art.find(".//ArticleTitle")),
+            "journal": _text(art.find(".//Journal/Title")),
+            "doi": doi,
+            "abstract": abstract,
+            "databank_ids": [d for d in databank if d],
+            "publication_types": [_text(p) for p in art.findall(".//PublicationTypeList/PublicationType")],
+            "pub_date": _pub_date(art),
+        })
+    return out
+
+
+def to_staged(article: dict[str, Any], load_date: str | None = None) -> dict[str, Any]:
+    linked = list(dict.fromkeys(
+        [d for d in article["databank_ids"] if REGISTRY_ID_RE.fullmatch(d or "")]
+        + REGISTRY_ID_RE.findall(article.get("abstract") or "")
+    ))
+    return {
+        "contract_version": 1, "record_kind": "PUBLICATION", "source": "pubmed",
+        "external_id": f"PMID:{article['pmid']}",
+        "source_url": f"https://pubmed.ncbi.nlm.nih.gov/{article['pmid']}/",
+        "event_date": None, "publication_date": article.get("pub_date"),
+        "load_date": load_date or utc_iso(), "data_kind": "OBSERVED", "extractor": dict(PARSER),
+        "interventions": [], "trial": None, "regulatory": None,
+        "publication": {
+            "pmid": article["pmid"], "doi": article.get("doi"),
+            "title": article.get("title") or "(без названия)", "journal": article.get("journal"),
+            "linked_registry_ids": linked, "abstract_text": article.get("abstract"),
+        },
+        "rf_registration": None,
+        "warnings": [] if linked else ["номер КИ в публикации не найден — связь с реестром не установлена"],
+    }
 
 
 class PubMedAdapter(BaseAdapter):
-    """Retrieve PubMed abstracts linked to prostate cancer trials."""
+    """Публикации клинических исследований за окно дат."""
 
     source_name = "pubmed"
 
-    def __init__(
-        self, *, data_dir: str = "data/snapshots",
-        db_path: str | None = None, offline: bool = False,
-        snapshot_id: str | None = None, snapshot_kind: str = "MANUAL",
-        therapeutic_areas: tuple[str, ...] | list[str] = ("oncology/prostate",),
-        timeout: float = 30.0,
-    ) -> None:
-        super().__init__(
-            source_name=self.source_name, data_dir=data_dir, db_path=db_path,
-            offline=offline, snapshot_id=snapshot_id, snapshot_kind=snapshot_kind,
-            therapeutic_areas=therapeutic_areas, timeout=timeout,
-        )
+    def __init__(self, **kwargs: Any) -> None:
+        kwargs.setdefault("therapeutic_areas", ("oncology/prostate",))
+        kwargs.setdefault("min_interval", 0.12 if os.getenv("NCBI_API_KEY") else 0.4)
+        super().__init__(source_name=self.source_name, **kwargs)
 
-    # -- offline ----------------------------------------------------------
+    def _auth(self) -> dict[str, str]:
+        params = {"tool": "pharma-radar"}
+        if os.getenv("NCBI_API_KEY"):
+            params["api_key"] = os.environ["NCBI_API_KEY"]
+        return params
 
-    def _load_json_records(self) -> list[dict[str, Any]]:
-        if not self.offline:
-            raise AdapterError("Offline loading requires offline=True")
-        found = []
-        for path in sorted(self.data_dir.glob(f"*/{self.source_name}/*.json")):
-            try:
-                obj = json.loads(path.read_text(encoding="utf-8"))
-            except (OSError, json.JSONDecodeError):
-                continue
-            if isinstance(obj, dict) and obj.get("uid") and obj.get("title"):
-                found.append(obj)
-        return found
-
-    # -- helpers ----------------------------------------------------------
-
-    @staticmethod
-    def _year(record: dict[str, Any]) -> str | None:
-        sort = record.get("sortpubdate")
-        if isinstance(sort, str):
-            head = sort.split("/", 1)[0].strip()
-            if len(head) == 4 and head.isdigit():
-                return head
-        pub = record.get("pubdate")
-        if isinstance(pub, str):
-            token = pub.strip().split(" ", 1)[0]
-            if len(token) == 4 and token.isdigit():
-                return token
-        return None
-
-    # -- public -----------------------------------------------------------
-
-    def search(
-        self, term: str, *, retmax: int = 50,
-        reldate_days: int | None = None,
-    ) -> list[dict[str, Any]]:
-        term = term.strip()
-        if not term:
-            raise ValueError("term must not be empty")
-        if not 1 <= retmax <= 1000:
-            raise ValueError("retmax must be between 1 and 1000")
-        if reldate_days is not None and reldate_days < 1:
-            raise ValueError("reldate_days must be positive")
-
+    def search_window(self, term: str, start: date, end: date, *, retmax: int = 100) -> list[dict[str, Any]]:
         if self.offline:
-            needle = term.casefold()
-            return [
-                r for r in self._load_json_records()
-                if needle in json.dumps(r, ensure_ascii=False).casefold()
-            ]
-
+            return [r for r in self._load_json_records() if r.get("pmid")]
+        query = f"({term}) AND (clinical trial[pt])"
         started = utc_iso()
-        results: list[dict[str, Any]] = []
         last_status: int | None = None
         last_path: str | None = None
-
-        params = {"db": "pubmed", "term": term, "retmax": retmax, "retmode": "json"}
-        if reldate_days is not None:
-            params.update({"datetype": "pdat", "reldate": reldate_days})
-
+        n = 0
         try:
-            search_response = self._request(
-                "GET", f"{EUTILS}/esearch.fcgi", params=params
-            )
-            last_status = search_response.status_code
-            page = search_response.json()
-            ids = page.get("esearchresult", {}).get("idlist", []) or []
+            res = self._request("GET", f"{EUTILS}/esearch.fcgi", params={
+                **self._auth(), "db": "pubmed", "term": query, "retmax": retmax, "retmode": "json",
+                "datetype": "edat", "mindate": start.strftime("%Y/%m/%d"), "maxdate": end.strftime("%Y/%m/%d"),
+            })
+            last_status = res.status_code
+            ids = res.json().get("esearchresult", {}).get("idlist", []) or []
             if not ids:
-                self._record_fetch(
-                    status="EMPTY", started_at=started, query=term,
-                    http_status=last_status, n_records=0,
-                )
+                self._record_fetch(status="EMPTY", started_at=started, query=query, http_status=last_status, n_records=0)
                 return []
-
-            fetch_response = self._request(
-                "GET", f"{EUTILS}/esummary.fcgi",
-                params={"db": "pubmed", "id": ",".join(ids), "retmode": "json"},
-            )
-            last_status = fetch_response.status_code
-            summaries = fetch_response.json().get("result", {})
-
-            for pmid in ids:
-                record = summaries.get(pmid)
-                if not isinstance(record, dict):
-                    continue
-                saved = self._save_json_record(
-                    external_id=str(pmid), payload=record,
-                    source_url=f"https://pubmed.ncbi.nlm.nih.gov/{pmid}/",
-                    raw_response=json.dumps(
-                        record, ensure_ascii=False, separators=(",", ":")
-                    ).encode("utf-8"),
-                    publication_date=self._year(record),
-                )
-                last_path = saved["snapshot_path"]
-                results.append(record)
-
-            self._record_fetch(
-                status="OK" if results else "EMPTY", started_at=started,
-                query=term, http_status=last_status, n_records=len(results),
-                snapshot_path=last_path,
-            )
-            return results
+            fetched = self._request("GET", f"{EUTILS}/efetch.fcgi", params={
+                **self._auth(), "db": "pubmed", "id": ",".join(ids), "retmode": "xml",
+            })
+            last_status = fetched.status_code
+            slug = "".join(ch for ch in term if ch.isalnum())[:20]
+            last_path = str(self._write_snapshot(f"page-{slug}.xml", fetched.content, url=str(fetched.url),
+                                                 http_status=last_status))
+            articles = parse_articles(fetched.content)
+            for art in articles:
+                rec = to_staged(art)
+                saved = self._save_json_record(external_id=rec["external_id"], payload=art,
+                                               source_url=rec["source_url"],
+                                               publication_date=rec["publication_date"])
+                self._stage_normalized(raw_record_id=saved["raw_record_id"], record=rec)
+                n += 1
+            self._record_fetch(status="OK" if n else "EMPTY", started_at=started, query=query,
+                               http_status=last_status, n_records=n, snapshot_path=last_path)
+            return articles
         except Exception as exc:
-            self._record_fetch(
-                status="FAILED", started_at=started, query=term,
-                http_status=last_status, n_records=len(results),
-                snapshot_path=last_path, error=str(exc),
-            )
+            self._record_fetch(status="FAILED", started_at=started, query=query, http_status=last_status,
+                               n_records=n, snapshot_path=last_path, error=str(exc))
             raise

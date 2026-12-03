@@ -182,3 +182,62 @@ class EmailHook:
             return HookResult("email", True, f"sent to {len(self.recipients)} recipient(s)")
         except (smtplib.SMTPException, OSError) as exc:
             return HookResult("email", False, str(exc))
+
+
+def build_payload(report: Mapping[str, Any], files: list[Any] | None = None, *, snapshot_id: str = "",
+                  run_status: str = "COMPLETE", sources: list[dict[str, Any]] | None = None,
+                  llm_mode: str = "off") -> dict[str, Any]:
+    """Сводка запуска для вебхука (схема ``contracts/schema/hook_payload.schema.json``)."""
+    import hashlib
+
+    def top_reason(c: Mapping[str, Any]) -> str | None:
+        ev = c.get("events") or []
+        return ev[0]["reason"] if ev else None
+
+    artifacts = []
+    for f in files or []:
+        p = Path(f)
+        kind = p.suffix.lstrip(".").lower()
+        if kind in {"xlsx", "md", "pdf", "json"} and p.is_file():
+            artifacts.append({"kind": kind, "path": str(p), "sha256": hashlib.sha256(p.read_bytes()).hexdigest()})
+    cands = report.get("candidates", [])
+    return {
+        "contract_version": 1,
+        "event": "weekly_run_completed",
+        "snapshot_id": snapshot_id,
+        "generated_at": report.get("generated_at"),
+        "window": {"from": str(report["window"]["from"])[:10], "to": str(report["window"]["to"])[:10]},
+        "run_status": run_status,
+        "llm_mode": llm_mode,
+        "sources": sources or [],
+        "new_candidates": [
+            {"canonical_molecule_id": c["canonical_molecule_id"], "inn": c["inn"], "score": c["score"],
+             "decision": c["decision"], "top_reason": top_reason(c)}
+            for c in cands if c.get("score_prev") is None
+        ],
+        "priority_changes": [
+            {"canonical_molecule_id": c["canonical_molecule_id"], "inn": c["inn"], "score_prev": c["score_prev"],
+             "score": c["score"], "reasons": [e["reason"] for e in c.get("events", [])][:5],
+             "source_urls": [e["source_url"] for e in c.get("events", [])][:5]}
+            for c in cands if c.get("score_prev") is not None
+        ],
+        "artifacts": artifacts,
+        "warnings": list(report.get("warnings", [])),
+    }
+
+
+def run_hooks(report: Mapping[str, Any], files: list[Any] | None = None, **kw: Any) -> list[HookResult]:
+    """Вызывает настроенные хуки; ненастроенные пропускаются, ошибки не роняют запуск."""
+    payload = build_payload(report, files, **kw)
+    results: list[HookResult] = []
+    if os.getenv("RADAR_WEBHOOK_URL"):
+        results.append(WebhookHook().send(payload))
+    if os.getenv("RADAR_FILEDROP_DIR") and files:
+        results.append(FileDropHook().send_files(*files))
+    if os.getenv("RADAR_SMTP_HOST"):
+        lines = [f"{c['inn']}: {c['score']:.1f} ({c['decision']})" for c in payload["new_candidates"]]
+        results.append(EmailHook().send({**payload, "subject": f"Радар: выпуск {payload['window']['from']} … {payload['window']['to']}",
+                                         "body": chr(10).join(lines) or "кандидатов нет"}))
+    if not results:
+        results.append(HookResult("none", True, "хуки не настроены (RADAR_WEBHOOK_URL / RADAR_FILEDROP_DIR / RADAR_SMTP_HOST)"))
+    return results

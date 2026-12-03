@@ -202,6 +202,12 @@ def _normalise_ws(text: str) -> str:
     return text
 
 
+def _number_in_text(value: float | int, text: str) -> bool:
+    """Число модели должно дословно присутствовать в цитате (0.47 ≡ 0,47; 47 ≡ 47.0)."""
+    found = {float(m.replace(",", ".")) for m in re.findall(r"\d+(?:[.,]\d+)?", text or "")}
+    return any(abs(float(value) - f) < 1e-9 for f in found)
+
+
 def _check_quote(quote: Any, loc: str, source_text: str) -> None:
     _require_string(quote, f"{loc}.quote")
     if _normalise_ws(quote) not in _normalise_ws(source_text):
@@ -249,6 +255,11 @@ def validate_extraction(data: Mapping[str, Any], *, source_text: str) -> dict[st
             if any(item[f] is not None for f in numeric_endpoint_fields) or denom is not None:
                 raise LLMExtractionError(f"{loc}: {item['status']} cannot contain numeric values")
         _check_quote(item["quote"], loc, source_text)
+        for field in numeric_endpoint_fields:
+            if item[field] is not None and not _number_in_text(item[field], item["quote"]):
+                raise LLMExtractionError(f"{loc}.{field} = {item[field]} не встречается в цитате — число отклонено")
+        if denom is not None and not _number_in_text(denom, item["quote"]):
+            raise LLMExtractionError(f"{loc}.denominator = {denom} не встречается в цитате")
 
     for i, item in enumerate(result["adverse_events"]):
         loc = f"adverse_events[{i}]"
@@ -380,3 +391,41 @@ def extract_clinical_facts(
 
 
 LLMExtraction = LLMExtractor
+
+def run_on_snapshot(db_path: Any, snapshot_id: str, *, limit: int = 20) -> int:
+    """Проходит публикации среза с аннотациями и сохраняет проверенные извлечения.
+
+    Результат — JSON рядом с сырыми срезами (``data/snapshots/<дата>/llm/PMID.json``).
+    В скоринг он не попадает автоматически: число из LLM становится баллом только
+    после проверки аналитиком (``analyst_inputs``) — так сохраняется проверяемость.
+    """
+    import sqlite3
+    from datetime import date
+    from pathlib import Path
+
+    import radar_db
+
+    out_dir = radar_db.DATA_DIR / "snapshots" / snapshot_id / "llm"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(str(db_path))
+    rows = conn.execute(
+        "SELECT external_id, source_url, json_extract(normalized_json, '$.publication.abstract_text') "
+        "FROM staged_records WHERE snapshot_id = ? AND record_kind = 'PUBLICATION' "
+        "AND json_extract(normalized_json, '$.publication.abstract_text') IS NOT NULL LIMIT ?",
+        (snapshot_id, limit),
+    ).fetchall()
+    conn.close()
+    extractor = LLMExtractor()
+    n = 0
+    for external_id, url, abstract in rows:
+        try:
+            result = extractor.extract(abstract, source_url=url, context="clinical trial abstract")
+        except LLMExtractionError as exc:
+            result = {"rejected": str(exc)}
+        if result is None:
+            continue
+        doc = {"external_id": external_id, "source_url": url, "model": extractor.config.model, "result": result}
+        (out_dir / f"{external_id.replace(':', '_')}.json").write_text(
+            json.dumps(doc, ensure_ascii=False, indent=1), encoding="utf-8")
+        n += 1
+    return n

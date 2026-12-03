@@ -1,7 +1,7 @@
 """Независимые адаптеры реестров (Этап 2).
 
 Состав: ``ctgov`` (ClinicalTrials.gov API v2), ``openfda`` (Drugs@FDA,
-события), ``pubmed`` (E-utilities), ``jrct`` (Япония), ``chictr`` (Китай),
+события), ``pubmed`` (E-utilities), ``jrct`` (Япония), ``chictr``/``cde`` (Китай),
 ``grls`` (РФ).
 
 Общий контракт каждого адаптера (см. ``base.py``):
@@ -24,7 +24,7 @@ from .base import (
     OfflineDataNotFoundError,
     SourceUnavailableError,
 )
-from .chictr import ChiCTRAdapter
+from .chictr import CdeAdapter, ChiCTRAdapter
 from .ctgov import ClinicalTrialsAdapter
 from .fda import OpenFDAAdapter
 from .grls import GrlsAdapter
@@ -41,6 +41,7 @@ __all__ = [
     "PubMedAdapter",
     "JrctAdapter",
     "ChiCTRAdapter",
+    "CdeAdapter",
     "GrlsAdapter",
     "ALL_ADAPTERS",
 ]
@@ -51,5 +52,6 @@ ALL_ADAPTERS: tuple[type[BaseAdapter], ...] = (
     PubMedAdapter,
     JrctAdapter,
     ChiCTRAdapter,
+    CdeAdapter,
     GrlsAdapter,
 )

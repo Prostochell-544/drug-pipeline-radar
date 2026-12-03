@@ -23,6 +23,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import hashlib
 import html
 import json
@@ -44,7 +45,7 @@ import radar_db  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_XLSX = ROOT / "data" / "reference" / "Prostate_Cancer_Trial_Registry.xlsx"
 DEFAULT_PATHWAY = ROOT / "data" / "reference" / "Prostate_Cancer_Pathway.html"
-DEFAULT_DB = ROOT / "data" / "radar.db"
+DEFAULT_DB = Path(os.environ.get("RADAR_DATA_DIR") or ROOT / "data") / "radar.db"
 
 SOURCE_XLSX = "reference_xlsx"
 SOURCE_PATHWAY = "reference_pathway_html"
