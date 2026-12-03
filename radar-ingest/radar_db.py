@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import sqlite3
 from datetime import date, datetime, timezone
@@ -36,12 +37,16 @@ from typing import Any, Iterable
 
 ROOT = Path(__file__).resolve().parents[1]
 MIGRATIONS_DIR = ROOT / "migrations"
-DEFAULT_DB = ROOT / "data" / "radar.db"
+# Рабочие данные (БД, срезы, выгрузки). В десктоп-приложении — папка пользователя
+# (RADAR_DATA_DIR), код и справочники при этом остаются в каталоге программы.
+DATA_DIR = Path(os.environ.get("RADAR_DATA_DIR") or ROOT / "data")
+DEFAULT_DB = DATA_DIR / "radar.db"
 
 # (версия, файл). Новая миграция — новая строка здесь и в radar-core/src/db.rs.
 MIGRATIONS: list[tuple[int, str]] = [
     (1, "001_init.sql"),
     (2, "002_staging.sql"),
+    (3, "003_process.sql"),
 ]
 
 CONTRACT_VERSION = 1
@@ -50,7 +55,7 @@ TABLES = [
     "snapshots", "raw_records", "sources", "entity_sources", "molecules", "cohort_nodes", "trials", "trial_endpoints",
     "trial_molecules", "events", "rf_context", "rf_registrations", "rf_registration_molecules", "rf_epidemiology",
     "endpoint_definitions", "reference_rules", "reference_notes", "pe_example_cells", "assumptions",
-    "source_fetches", "staged_records",
+    "source_fetches", "staged_records", "molecule_links",
 ]
 
 SNAPSHOT_KINDS = {"REFERENCE", "WEEKLY", "MANUAL"}

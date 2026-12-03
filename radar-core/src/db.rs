@@ -27,6 +27,7 @@ pub struct Migration {
 pub const MIGRATIONS: &[Migration] = &[
     Migration { version: 1, name: "001_init.sql", sql: include_str!("../../migrations/001_init.sql") },
     Migration { version: 2, name: "002_staging.sql", sql: include_str!("../../migrations/002_staging.sql") },
+    Migration { version: 3, name: "003_process.sql", sql: include_str!("../../migrations/003_process.sql") },
 ];
 
 /// Отпечаток схемы: SHA-256 от строк `<version>:<sha256 файла>\n` всех миграций.
@@ -120,7 +121,7 @@ pub fn sha256_hex(data: &[u8]) -> String {
     Sha256::digest(data).iter().map(|b| format!("{b:02x}")).collect()
 }
 
-fn now_utc_iso() -> String {
+pub fn now_utc_iso() -> String {
     // Без внешних зависимостей: секунды Unix → ISO-8601 UTC.
     let secs = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -570,7 +571,8 @@ impl Db {
                 entity(),
                 "статус AVAILABLE_WITH_NOT_REACHED, но обе медианы извлечены — «не достигнута» может относиться к значимости; сверить статус",
             ),
-            EndpointStatus::NotExtracted if !quote.starts_with("не извлечено") => {
+            // Пустая цитата у NOT_EXTRACTED — норма (реестр без результатов); предупреждаем только о тексте результата.
+            EndpointStatus::NotExtracted if !quote.trim().is_empty() && !quote.starts_with("не извлечено") => {
                 rep.push(Severity::Warning, "endpoint_text", entity(), "статус NOT_EXTRACTED, но цитата содержит текст результата — требуется ручная сверка")
             }
             EndpointStatus::Available if quote.starts_with("не извлечено") => {
@@ -744,7 +746,7 @@ mod tests {
 
     fn migrated() -> Db {
         let mut db = Db::open_in_memory().unwrap();
-        assert_eq!(db.migrate().unwrap(), MigrationOutcome::Applied(vec![1, 2]));
+        assert_eq!(db.migrate().unwrap(), MigrationOutcome::Applied(vec![1, 2, 3]));
         db
     }
 

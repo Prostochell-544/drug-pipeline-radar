@@ -48,6 +48,14 @@ enum Command {
         #[arg(long)]
         json: bool,
     },
+    /// Карточка препарата в формате заказчика: пересчёт пунктов 7–16 и сверка итогов (JSON CardInput)
+    Card {
+        /// Файл CardInput (JSON); «-» — стандартный ввод
+        #[arg(long)]
+        input: PathBuf,
+        #[arg(long)]
+        json: bool,
+    },
     /// Обработать буфер staged_records: дедупликация, канонические записи, события (Этап 4)
     Process {
         /// Обработать только этот срез; по умолчанию — все PENDING
@@ -85,20 +93,12 @@ enum Command {
         /// Год запуска (переопределяет допущение)
         #[arg(long)]
         launch_year: Option<i32>,
-        /// Горизонт расчёта, лет
-        #[arg(long, default_value_t = 10)]
-        horizon: u32,
+        /// Горизонт расчёта, лет (по умолчанию — из сценария)
+        #[arg(long)]
+        horizon: Option<u32>,
         #[arg(long)]
         json: bool,
     },
-}
-
-/// Код возврата «команда ещё не реализована»: radar-ui в этом случае берёт фикстуру из contracts/fixtures.
-const EXIT_NOT_IMPLEMENTED: u8 = 2;
-
-fn not_yet(name: &str, stage: u8) -> ExitCode {
-    eprintln!("radar-core {name}: команда будет реализована на Этапе {stage}");
-    ExitCode::from(EXIT_NOT_IMPLEMENTED)
 }
 
 fn run(cli: Cli) -> Result<ExitCode, Box<dyn std::error::Error>> {
@@ -187,9 +187,99 @@ fn run(cli: Cli) -> Result<ExitCode, Box<dyn std::error::Error>> {
             }
             Ok(ExitCode::SUCCESS)
         }
-        Command::Process { .. } => Ok(not_yet("process", 4)),
-        Command::Release { .. } => Ok(not_yet("release", 4)),
-        Command::Simulate { .. } => Ok(not_yet("simulate", 5)),
+        Command::Card { input, json } => {
+            let text = if input.as_os_str() == "-" {
+                let mut s = String::new();
+                std::io::Read::read_to_string(&mut std::io::stdin(), &mut s)?;
+                s
+            } else {
+                std::fs::read_to_string(&input)?
+            };
+            let card: radar_core::card::CardInput = serde_json::from_str(&text)?;
+            let r = radar_core::card::compute(&card);
+            if json {
+                println!("{}", serde_json::to_string_pretty(&r)?);
+            } else {
+                println!("{} — {}", r.molecule, r.nosology);
+                for s in &r.scenarios {
+                    println!("  {:<12} пациентов {:>7.1}  упаковок {:>8.0}  пик {:>8.1} млн ₽", s.name, s.our_patients, s.packs_per_year, s.peak_sales_rub / 1e6);
+                }
+                for c in &r.checks {
+                    println!("  [{}] {}: {}", c.status, c.item, c.message);
+                }
+                println!("  → {}: {}", r.decision, r.decision_reason);
+            }
+            Ok(ExitCode::SUCCESS)
+        }
+        Command::Process { snapshot, json } => {
+            let mut db = Db::open(&cli.db)?;
+            db.migrate()?;
+            drop(db);
+            let mut conn = rusqlite::Connection::open(&cli.db)?;
+            conn.pragma_update(None, "foreign_keys", true)?;
+            let r = radar_core::process::process(&mut conn, snapshot.as_deref())?;
+            if json {
+                println!("{}", serde_json::to_string_pretty(&r)?);
+            } else {
+                println!(
+                    "обработано {} (отклонено {}): КИ {}, молекул новых {} / сопоставлено {}, событий {}, публикаций связано {} / без связи {}",
+                    r.processed, r.rejected, r.trials_upserted, r.molecules_created, r.molecules_matched, r.events_created,
+                    r.publications_linked, r.publications_unlinked
+                );
+                for c in &r.conflicts {
+                    println!("  конфликт: {c}");
+                }
+            }
+            Ok(ExitCode::SUCCESS)
+        }
+        Command::Release { from, to, top, json } => {
+            let cfg = match &cli.config {
+                Some(path) => ScoringConfig::load(path)?,
+                None => ScoringConfig::default(),
+            };
+            let db = Db::open(&cli.db)?;
+            let report = radar_core::release::release(db.conn(), &cfg, &from, &to, top)?;
+            if json {
+                println!("{}", serde_json::to_string_pretty(&report)?);
+            } else {
+                println!("Выпуск {} … {} ({}), кандидатов: {}", report.window.from, report.window.to, report.scoring_version, report.candidates.len());
+                for c in &report.candidates {
+                    let b = c.score_breakdown.as_ref();
+                    println!(
+                        "{:>2}. {:<28} {:>5.1}  {:<12} {:<7} данные {:>3.0}%  событий {}",
+                        c.rank, c.inn, c.score, c.decision.as_str(), b.map(|b| b.tier.as_str()).unwrap_or("-"),
+                        b.map(|b| b.data_confidence).unwrap_or(0.0), c.events.len()
+                    );
+                }
+                for w in &report.warnings {
+                    println!("  · {w}");
+                }
+            }
+            Ok(ExitCode::SUCCESS)
+        }
+        Command::Simulate { scenario, price, share, launch_year, horizon, json } => {
+            let db = Db::open(&cli.db)?;
+            let ov = radar_core::pharmacoec::Overrides { price_rub: price, share, launch_year, horizon_years: horizon };
+            let params = radar_core::pharmacoec::load_params(db.conn(), &scenario, &ov)?;
+            let r = radar_core::pharmacoec::simulate(&params)?;
+            if json {
+                println!("{}", serde_json::to_string_pretty(&r)?);
+            } else {
+                println!("{} — {}", r.scenario_id, r.cohort_name);
+                for f in &r.funnel {
+                    println!("  {:<18} {:>10.1} пациентов{}", f.step, f.patients, f.rate.map(|x| format!("  (×{x:.3})")).unwrap_or_default());
+                }
+                println!("  {:>6} {:>9} {:>12} {:>18} {:>18}", "год", "старты", "пац.-мес.", "бюджет РФ, ₽", "выручка, ₽");
+                for y in &r.years {
+                    println!("  {:>6} {:>9.1} {:>12.1} {:>18.0} {:>18.0}", y.year, y.starts, y.patient_months, y.payer_budget_rub, y.company_revenue_rub);
+                }
+                println!("  итого: бюджет {:.0} ₽, выручка {:.0} ₽, LTV {:.0} ₽ → {}", r.totals.payer_budget_rub, r.totals.company_revenue_rub, r.totals.company_ltv_rub, r.decision);
+                for s in &r.sensitivity {
+                    println!("  порог {:<11} текущее {:>12.2} → {:?} ({} / {})", s.parameter, s.current, s.threshold, s.decision_below, s.decision_above);
+                }
+            }
+            Ok(ExitCode::SUCCESS)
+        }
     }
 }
 

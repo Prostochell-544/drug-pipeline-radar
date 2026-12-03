@@ -31,9 +31,11 @@ fn reference_db_passes_contract_validation() {
 fn reference_db_has_all_seven_sheets_loaded() {
     let Some(db) = reference_db() else { return };
     let counts: std::collections::HashMap<_, _> = db.table_counts().unwrap().into_iter().collect();
-    assert_eq!(counts["trials"], 35, "лист «Исследования»");
-    assert_eq!(counts["trial_endpoints"], 35 * 5);
-    assert_eq!(counts["molecules"], 28, "лист «Препараты»");
+    // В рабочей БД кроме эталона лежат еженедельные срезы: считаем только строки эталона.
+    let n = |sql: &str| -> i64 { db.conn().query_row(sql, [], |r| r.get(0)).unwrap() };
+    assert_eq!(n("SELECT COUNT(*) FROM trials WHERE registry = 'REFERENCE'"), 35, "лист «Исследования»");
+    assert_eq!(n("SELECT COUNT(*) FROM trial_endpoints WHERE trial_id IN (SELECT id FROM trials WHERE registry = 'REFERENCE')"), 35 * 5);
+    assert_eq!(n("SELECT COUNT(*) FROM molecules WHERE dictionary_source NOT LIKE 'radar-core process%'"), 28, "лист «Препараты»");
     assert_eq!(counts["rf_registrations"], 17, "лист «Регистрация РФ»");
     assert_eq!(counts["endpoint_definitions"], 20, "лист «Критерии»");
     assert_eq!(counts["rf_epidemiology"], 13, "лист «РФ 2024»");
